@@ -1,0 +1,42 @@
+# Grupo 5: Clientes y Créditos
+# Tres contenedores, uno por pieza:
+#   web           -> página + API Gateway (nginx)      http://localhost:8080
+#   clientes-api  -> microservicio FastAPI             http://localhost:8000/docs
+#   db            -> PostgreSQL con Northwind + Pagos  localhost:5433
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: db
+    environment:
+      POSTGRES_DB: northwind
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d northwind"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  clientes-api:
+    build: ./api
+    container_name: clientes-api
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/northwind
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    container_name: web
+    ports:
+      - "8080:80"
+    depends_on:
+      - clientes-api

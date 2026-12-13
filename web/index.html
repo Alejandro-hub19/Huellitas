@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes y Créditos · Grupo 5</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Clientes y Créditos</h1>
+      <p class="sub">Grupo 5 · Microservicio sobre Northwind</p>
+    </div>
+    <div id="estado" class="estado estado-cargando" title="Se revisa cada 3 segundos">
+      <span class="punto"></span>
+      <span id="estado-texto">Revisando servicio…</span>
+    </div>
+  </header>
+
+  <nav id="menu">
+    <button data-consulta="clientes">1. Clientes</button>
+    <button data-consulta="facturas">2. Facturas de un cliente</button>
+    <button data-consulta="detalle">3. Detalle de factura</button>
+    <button data-consulta="pagos">4. Pagos y saldo</button>
+    <button data-consulta="pendientes">5. Créditos pendientes</button>
+  </nav>
+
+  <section id="parametros" hidden>
+    <label id="campo-cliente" hidden>
+      Cliente
+      <input id="cliente" list="lista-clientes" placeholder="Ej: ALFKI" value="ALFKI" maxlength="5">
+      <datalist id="lista-clientes"></datalist>
+    </label>
+    <label id="campo-factura" hidden>
+      Factura
+      <input id="factura" type="number" placeholder="Ej: 10248" value="10249">
+    </label>
+    <button id="consultar">Consultar</button>
+  </section>
+
+  <main>
+    <div id="cabecera" hidden>
+      <h2 id="titulo"></h2>
+      <code id="endpoint"></code>
+      <span id="tiempo"></span>
+    </div>
+    <div id="error" class="error" hidden></div>
+    <div id="resumen" class="resumen" hidden></div>
+    <div id="resultado">
+      <p class="ayuda">Elige una consulta del menú.</p>
+    </div>
+  </main>
+
+  <footer>
+    Web → API Gateway (nginx) → microservicio <code>clientes-api</code> (FastAPI) → PostgreSQL ·
+    <a href="http://localhost:8000/docs" target="_blank">Documentación de la API</a>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
