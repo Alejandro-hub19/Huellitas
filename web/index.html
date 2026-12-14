@@ -4,58 +4,92 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Clientes y Créditos · Grupo 5</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232563eb'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>G5</text></svg>">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header>
-    <div>
-      <h1>Clientes y Créditos</h1>
-      <p class="sub">Grupo 5 · Microservicio sobre Northwind</p>
-    </div>
-    <div id="estado" class="estado estado-cargando" title="Se revisa cada 3 segundos">
-      <span class="punto"></span>
-      <span id="estado-texto">Revisando servicio…</span>
-    </div>
-  </header>
+  <div class="app">
 
-  <nav id="menu">
-    <button data-consulta="clientes">1. Clientes</button>
-    <button data-consulta="facturas">2. Facturas de un cliente</button>
-    <button data-consulta="detalle">3. Detalle de factura</button>
-    <button data-consulta="pagos">4. Pagos y saldo</button>
-    <button data-consulta="pendientes">5. Créditos pendientes</button>
-  </nav>
+    <!-- =============== Menú lateral =============== -->
+    <aside class="sidebar">
+      <a class="marca" href="#" id="ir-inicio">
+        <span class="logo">G5</span>
+        <span>
+          <strong>Clientes y Créditos</strong>
+          <small>Microservicio · Northwind</small>
+        </span>
+      </a>
 
-  <section id="parametros" hidden>
-    <label id="campo-cliente" hidden>
-      Cliente
-      <input id="cliente" list="lista-clientes" placeholder="Ej: ALFKI" value="ALFKI" maxlength="5">
-      <datalist id="lista-clientes"></datalist>
-    </label>
-    <label id="campo-factura" hidden>
-      Factura
-      <input id="factura" type="number" placeholder="Ej: 10248" value="10249">
-    </label>
-    <button id="consultar">Consultar</button>
-  </section>
+      <p class="seccion">Consultas</p>
+      <nav id="menu"></nav>
 
-  <main>
-    <div id="cabecera" hidden>
-      <h2 id="titulo"></h2>
-      <code id="endpoint"></code>
-      <span id="tiempo"></span>
+      <div class="arq">
+        <p class="seccion">Arquitectura en vivo</p>
+        <div class="nodo" id="nodo-web">
+          <span class="ico" data-icono="globo"></span>
+          <span class="nodo-txt"><b>Web + Gateway</b><small>nginx · :8080</small></span>
+          <span class="led"></span>
+        </div>
+        <div class="enlace" id="enlace-api"></div>
+        <div class="nodo" id="nodo-api">
+          <span class="ico" data-icono="servidor"></span>
+          <span class="nodo-txt"><b>clientes-api</b><small>FastAPI · :8000</small></span>
+          <span class="led"></span>
+        </div>
+        <div class="enlace" id="enlace-db"></div>
+        <div class="nodo" id="nodo-db">
+          <span class="ico" data-icono="base"></span>
+          <span class="nodo-txt"><b>PostgreSQL</b><small>Northwind + Pagos</small></span>
+          <span class="led"></span>
+        </div>
+        <p class="arq-nota">Se revisa cada 3 segundos</p>
+      </div>
+    </aside>
+
+    <!-- =============== Contenido =============== -->
+    <div class="contenido">
+      <header class="barra">
+        <div>
+          <p class="miga" id="miga">Panel principal</p>
+          <h1 id="titulo">Bienvenido</h1>
+          <p class="descripcion" id="descripcion">Elige una de las 5 consultas del microservicio.</p>
+        </div>
+        <div id="estado" class="estado estado-cargando">
+          <span class="punto"></span>
+          <span id="estado-texto">Revisando servicio…</span>
+        </div>
+      </header>
+
+      <section id="parametros" class="tarjeta filtros" hidden>
+        <label id="campo-cliente" hidden>
+          <span>Cliente</span>
+          <input id="cliente" list="lista-clientes" placeholder="Ej: ALFKI" value="ALFKI" maxlength="5" autocomplete="off">
+          <datalist id="lista-clientes"></datalist>
+        </label>
+        <label id="campo-factura" hidden>
+          <span>Número de factura</span>
+          <input id="factura" type="number" placeholder="Ej: 10248" value="10249">
+        </label>
+        <button id="consultar" class="btn-primario">
+          <span class="ico" data-icono="buscar"></span> Consultar
+        </button>
+      </section>
+
+      <div id="meta" class="meta" hidden>
+        <code id="endpoint"></code>
+        <span id="tiempo"></span>
+      </div>
+
+      <div id="error" hidden></div>
+      <div id="resumen" class="kpis" hidden></div>
+      <div id="resultado"></div>
+
+      <footer>
+        Grupo 5 · Web → API Gateway (nginx) → microservicio <code>clientes-api</code> (FastAPI) → PostgreSQL ·
+        <a href="http://localhost:8000/docs" target="_blank" rel="noopener">Documentación de la API</a>
+      </footer>
     </div>
-    <div id="error" class="error" hidden></div>
-    <div id="resumen" class="resumen" hidden></div>
-    <div id="resultado">
-      <p class="ayuda">Elige una consulta del menú.</p>
-    </div>
-  </main>
-
-  <footer>
-    Web → API Gateway (nginx) → microservicio <code>clientes-api</code> (FastAPI) → PostgreSQL ·
-    <a href="http://localhost:8000/docs" target="_blank">Documentación de la API</a>
-  </footer>
+  </div>
 
   <script src="app.js"></script>
 </body>

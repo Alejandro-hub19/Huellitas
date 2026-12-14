@@ -12,198 +12,356 @@ const esc = (v) =>
   );
 const dinero = (n) =>
   Number(n).toLocaleString("es-EC", { style: "currency", currency: "USD" });
+const fecha = (f) =>
+  new Date(f + "T00:00:00").toLocaleDateString("es-EC", { day: "2-digit", month: "short", year: "numeric" });
+
+// ---------------------------------------------------------------------
+// Íconos (SVG en línea, sin dependencias externas)
+// ---------------------------------------------------------------------
+const TRAZOS = {
+  clientes: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  facturas: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  detalle: '<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  pagos: '<rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 10h20"/><path d="M16 15h2"/>',
+  pendientes: '<path d="M22 17 13.5 8.5 8.5 13.5 2 7"/><path d="M16 17h6v-6"/>',
+  globo: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20z"/>',
+  servidor: '<rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/>',
+  base: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
+  buscar: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  alerta: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  recargar: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+};
+const icono = (n) =>
+  `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TRAZOS[n] || ""}</svg></span>`;
 
 // ---------------------------------------------------------------------
 // Las 5 consultas
 // ---------------------------------------------------------------------
 const CONSULTAS = {
   clientes: {
-    titulo: "1. Lista de clientes",
+    num: 1, icono: "clientes", menu: "Clientes",
+    titulo: "Lista de clientes",
+    desc: "Todos los clientes registrados con su ciudad y país.",
     params: [],
     ruta: () => "/clientes",
     mostrar: (datos) => {
-      tabla(
-        ["ID", "Empresa", "Contacto", "Ciudad", "País"],
-        datos.map((c) => [c.id, c.empresa, c.contacto, c.ciudad, c.pais]),
-        { clic: (i) => irA("facturas", { cliente: datos[i].id }) }
-      );
-      pista("Haz clic en un cliente para ver sus facturas.");
+      const paises = new Set(datos.map((c) => c.pais)).size;
+      kpis([
+        { etq: "Clientes", val: datos.length, cls: "acento" },
+        { etq: "Países", val: paises },
+        { etq: "Ciudades", val: new Set(datos.map((c) => c.ciudad)).size },
+      ]);
+      tablaCard({
+        titulo: "Clientes",
+        buscar: true,
+        columnas: ["ID", "Empresa", "Contacto", "Ciudad", "País"],
+        filas: datos.map((c) => [
+          { h: `<span class="chip id">${esc(c.id)}</span>` },
+          { t: c.empresa, cls: "fuerte" }, c.contacto, c.ciudad, c.pais,
+        ]),
+        clic: (i) => irA("facturas", { cliente: datos[i].id }),
+        pie: "Haz clic en un cliente para ver sus facturas.",
+      });
     },
   },
 
   facturas: {
-    titulo: "2. Facturas de un cliente",
+    num: 2, icono: "facturas", menu: "Facturas de un cliente",
+    titulo: "Facturas de un cliente",
+    desc: "Las facturas emitidas a un cliente con el total de cada una.",
     params: ["cliente"],
     ruta: (p) => `/clientes/${encodeURIComponent(p.cliente)}/facturas`,
-    mostrar: (datos) => {
-      const total = datos.facturas.reduce((s, f) => s + Number(f.total), 0);
-      resumen([
-        ["Cliente", `${datos.cliente} · ${datos.empresa}`],
-        ["Facturas", datos.facturas.length],
-        ["Total facturado", dinero(total)],
+    mostrar: (d) => {
+      const total = d.facturas.reduce((s, f) => s + Number(f.total), 0);
+      kpis([
+        { etq: "Cliente", val: d.empresa, sub: d.cliente, cls: "acento", chico: true },
+        { etq: "Facturas", val: d.facturas.length },
+        { etq: "Total facturado", val: dinero(total) },
       ]);
-      tabla(
-        ["Factura", "Fecha", { t: "Total", num: true }],
-        datos.facturas.map((f) => [f.factura, f.fecha, { t: dinero(f.total), num: true }]),
-        { clic: (i) => irA("detalle", { factura: datos.facturas[i].factura }) }
-      );
-      pista("Haz clic en una factura para ver su detalle.");
+      tablaCard({
+        titulo: `Facturas de ${d.empresa}`,
+        columnas: ["Factura", "Fecha", { t: "Total", num: true }],
+        filas: d.facturas.map((f) => [
+          { h: `<span class="chip id">#${esc(f.factura)}</span>` },
+          fecha(f.fecha),
+          { t: dinero(f.total), num: true, cls: "fuerte" },
+        ]),
+        clic: (i) => irA("detalle", { factura: d.facturas[i].factura }),
+        pie: "Haz clic en una factura para ver su detalle.",
+      });
     },
   },
 
   detalle: {
-    titulo: "3. Detalle de factura",
+    num: 3, icono: "detalle", menu: "Detalle de factura",
+    titulo: "Detalle de factura",
+    desc: "Productos, cantidades y precios de una factura.",
     params: ["factura"],
     ruta: (p) => `/facturas/${encodeURIComponent(p.factura)}`,
     mostrar: (d) => {
-      resumen([
-        ["Factura", d.factura],
-        ["Cliente", `${d.cliente} · ${d.empresa}`],
-        ["Fecha", d.fecha],
-        ["Total", dinero(d.total)],
+      const unidades = d.lineas.reduce((s, l) => s + Number(l.cantidad), 0);
+      kpis([
+        { etq: "Factura", val: `#${d.factura}`, sub: fecha(d.fecha), cls: "acento" },
+        { etq: "Cliente", val: d.empresa, sub: d.cliente, chico: true },
+        { etq: "Unidades", val: unidades, sub: `${d.lineas.length} productos` },
+        { etq: "Total", val: dinero(d.total) },
       ]);
-      tabla(
-        ["Producto", { t: "Cantidad", num: true }, { t: "Precio unit.", num: true },
-         { t: "Descuento", num: true }, { t: "Subtotal", num: true }],
-        d.lineas.map((l) => [
-          l.producto,
+      tablaCard({
+        titulo: "Productos",
+        columnas: ["Producto", { t: "Cantidad", num: true }, { t: "Precio unit.", num: true },
+                   { t: "Descuento", num: true }, { t: "Subtotal", num: true }],
+        filas: d.lineas.map((l) => [
+          { t: l.producto, cls: "fuerte" },
           { t: l.cantidad, num: true },
           { t: dinero(l.precio_unitario), num: true },
           { t: `${Math.round(Number(l.descuento) * 100)} %`, num: true },
-          { t: dinero(l.subtotal), num: true },
-        ])
-      );
-      pista(`<a href="#" id="ver-pagos">Ver pagos y saldo de esta factura →</a>`);
-      $("ver-pagos").onclick = (e) => { e.preventDefault(); irA("pagos", { factura: d.factura }); };
+          { t: dinero(l.subtotal), num: true, cls: "fuerte" },
+        ]),
+        pie: `<span>Total de la factura: <b>${esc(dinero(d.total))}</b></span>
+              <a href="#" data-ir-pagos="${esc(d.factura)}">Ver pagos y saldo →</a>`,
+        pieHtml: true,
+      });
     },
   },
 
   pagos: {
-    titulo: "4. Pagos y saldo de una factura",
+    num: 4, icono: "pagos", menu: "Pagos y saldo",
+    titulo: "Pagos y saldo de una factura",
+    desc: "Los abonos registrados en la tabla Pagos y lo que falta por cobrar.",
     params: ["factura"],
     ruta: (p) => `/facturas/${encodeURIComponent(p.factura)}/pagos`,
     mostrar: (d) => {
-      const saldo = Number(d.saldo);
-      resumen([
-        ["Factura", d.factura],
-        ["Total", dinero(d.total)],
-        ["Pagado", dinero(d.pagado), "pagado"],
-        ["Saldo", dinero(saldo), saldo > 0 ? "deuda" : "pagado"],
+      const total = Number(d.total), pagado = Number(d.pagado), saldo = Number(d.saldo);
+      const porc = total > 0 ? Math.round((pagado / total) * 100) : 0;
+      kpis([
+        { etq: "Total de la factura", val: dinero(total), sub: `Factura #${d.factura}`, cls: "acento" },
+        { etq: "Pagado", val: dinero(pagado), cls: "exito", extra: barra(porc) },
+        { etq: "Saldo pendiente", val: dinero(saldo), cls: saldo > 0 ? "peligro" : "exito",
+          extra: `<span class="chip ${saldo > 0 ? "pendiente" : "ok"}">${saldo > 0 ? "Pendiente" : "Pagada"}</span>` },
       ]);
-      if (d.pagos.length === 0) {
-        $("resultado").innerHTML = `<p class="ayuda">Esta factura no tiene pagos registrados.</p>`;
-        return;
-      }
-      tabla(
-        ["Pago", "Fecha", "Método", { t: "Monto", num: true }],
-        d.pagos.map((p) => [p.pago, p.fecha, p.metodo, { t: dinero(p.monto), num: true }])
-      );
+      tablaCard({
+        titulo: "Abonos registrados",
+        columnas: ["Pago", "Fecha", "Método", { t: "Monto", num: true }],
+        filas: d.pagos.map((p) => [
+          { h: `<span class="chip">#${esc(p.pago)}</span>` },
+          fecha(p.fecha), p.metodo,
+          { t: dinero(p.monto), num: true, cls: "pagado" },
+        ]),
+        vacio: "Esta factura todavía no tiene pagos registrados.",
+      });
     },
   },
 
   pendientes: {
-    titulo: "5. Créditos pendientes (mayor a menor)",
+    num: 5, icono: "pendientes", menu: "Créditos pendientes",
+    titulo: "Créditos pendientes",
+    desc: "Clientes que aún deben dinero, ordenados de mayor a menor deuda.",
     params: [],
     ruta: () => "/creditos/pendientes",
     mostrar: (datos) => {
       const deuda = datos.reduce((s, c) => s + Number(c.saldo), 0);
-      resumen([
-        ["Clientes con deuda", datos.length],
-        ["Deuda total", dinero(deuda), "deuda"],
+      const facturas = datos.reduce((s, c) => s + Number(c.facturas_pendientes), 0);
+      kpis([
+        { etq: "Deuda total", val: dinero(deuda), cls: "peligro" },
+        { etq: "Clientes con deuda", val: datos.length },
+        { etq: "Facturas pendientes", val: facturas },
+        { etq: "Mayor deudor", val: datos[0]?.empresa ?? "—", sub: datos[0] ? dinero(datos[0].saldo) : "", chico: true },
       ]);
-      tabla(
-        ["ID", "Empresa", "País", { t: "Facturado", num: true }, { t: "Pagado", num: true },
-         { t: "Saldo", num: true }, { t: "Fact. pendientes", num: true }],
-        datos.map((c) => [
-          c.id, c.empresa, c.pais,
-          { t: dinero(c.total_facturado), num: true },
-          { t: dinero(c.total_pagado), num: true },
-          { t: dinero(c.saldo), num: true, cls: "deuda" },
-          { t: c.facturas_pendientes, num: true },
-        ]),
-        { clic: (i) => irA("facturas", { cliente: datos[i].id }) }
-      );
+      tablaCard({
+        titulo: "Clientes con saldo pendiente",
+        buscar: true,
+        columnas: ["#", "Cliente", "País", { t: "Facturado", num: true }, { t: "Pagado", num: true },
+                   "Avance de pago", { t: "Saldo", num: true }, { t: "Fact.", num: true }],
+        filas: datos.map((c, i) => {
+          const porc = Math.round((Number(c.total_pagado) / Number(c.total_facturado)) * 100);
+          return [
+            { t: i + 1, cls: "mono" },
+            { h: `<span class="fuerte">${esc(c.empresa)}</span> <span class="chip id">${esc(c.id)}</span>` },
+            c.pais,
+            { t: dinero(c.total_facturado), num: true },
+            { t: dinero(c.total_pagado), num: true },
+            { h: barra(porc) },
+            { t: dinero(c.saldo), num: true, cls: "deuda" },
+            { t: c.facturas_pendientes, num: true },
+          ];
+        }),
+        clic: (i) => irA("facturas", { cliente: datos[i].id }),
+        pie: "Haz clic en un cliente para ver sus facturas.",
+      });
     },
   },
 };
 
 // ---------------------------------------------------------------------
-// Pintar resultados
+// Componentes
 // ---------------------------------------------------------------------
-function tabla(columnas, filas, opciones = {}) {
+function barra(porc) {
+  return `<div class="barra-progreso"><div class="pista-barra"><div class="relleno" style="width:${porc}%"></div></div><span class="porc">${porc}%</span></div>`;
+}
+
+function kpis(items) {
+  $("resumen").innerHTML = items.map((k) => `
+    <div class="tarjeta kpi ${k.cls || ""}">
+      <div class="etiqueta">${esc(k.etq)}</div>
+      <div class="valor" ${k.chico ? 'style="font-size:1.15rem"' : ""}>${esc(k.val)}</div>
+      ${k.sub ? `<div class="etiqueta" style="font-weight:500;margin-top:.2rem">${esc(k.sub)}</div>` : ""}
+      ${k.extra ? `<div class="extra">${k.extra}</div>` : ""}
+    </div>`).join("");
+  $("resumen").hidden = false;
+}
+
+function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio }) {
   const celda = (c, tag) => {
     const o = typeof c === "object" && c !== null ? c : { t: c };
     const clases = [o.num ? "num" : "", o.cls || ""].join(" ").trim();
-    return `<${tag}${clases ? ` class="${clases}"` : ""}>${esc(o.t)}</${tag}>`;
+    const contenido = o.h !== undefined ? o.h : esc(o.t);
+    return `<${tag}${clases ? ` class="${clases}"` : ""}>${contenido}</${tag}>`;
   };
-  const html = `
-    <table>
-      <thead><tr>${columnas.map((c) => celda(c, "th")).join("")}</tr></thead>
-      <tbody>${filas
-        .map((f, i) => `<tr data-i="${i}"${opciones.clic ? ' class="clic"' : ""}>${f.map((c) => celda(c, "td")).join("")}</tr>`)
-        .join("")}</tbody>
-    </table>`;
-  $("resultado").innerHTML = filas.length ? html : `<p class="ayuda">Sin resultados.</p>`;
-  if (opciones.clic) {
-    $("resultado").querySelectorAll("tr.clic").forEach((tr) => {
-      tr.onclick = () => opciones.clic(Number(tr.dataset.i));
+  const cuerpo = filas.length
+    ? `<div class="tabla-scroll"><table>
+         <thead><tr>${columnas.map((c) => celda(c, "th")).join("")}</tr></thead>
+         <tbody>${filas.map((f, i) =>
+           `<tr data-i="${i}"${clic ? ' class="clic"' : ""}>${f.map((c) => celda(c, "td")).join("")}</tr>`).join("")}</tbody>
+       </table></div>`
+    : `<div class="vacio">${esc(vacio || "Sin resultados.")}</div>`;
+
+  $("resultado").innerHTML = `
+    <section class="tarjeta tabla-card">
+      <div class="tabla-cab">
+        <h3>${esc(titulo)}<span class="contador" id="contador">${filas.length} registros</span></h3>
+        ${buscar && filas.length ? `<div class="buscar">${icono("buscar")}<input id="filtro" placeholder="Buscar en la tabla…"></div>` : ""}
+      </div>
+      ${cuerpo}
+      ${pie ? `<div class="pie-tabla">${pieHtml ? pie : `<span>${esc(pie)}</span>`}</div>` : ""}
+    </section>`;
+
+  if (clic) {
+    $("resultado").querySelectorAll("tr.clic").forEach((tr) =>
+      tr.addEventListener("click", () => clic(Number(tr.dataset.i))));
+  }
+  if ($("filtro")) {
+    $("filtro").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      let visibles = 0;
+      $("resultado").querySelectorAll("tbody tr").forEach((tr) => {
+        const ok = tr.textContent.toLowerCase().includes(q);
+        tr.hidden = !ok;
+        if (ok) visibles++;
+      });
+      $("contador").textContent = `${visibles} de ${filas.length} registros`;
+    });
+  }
+  const linkPagos = $("resultado").querySelector("[data-ir-pagos]");
+  if (linkPagos) {
+    linkPagos.addEventListener("click", (e) => {
+      e.preventDefault();
+      irA("pagos", { factura: linkPagos.dataset.irPagos });
     });
   }
 }
 
-function resumen(items) {
-  $("resumen").innerHTML = items
-    .map(([etq, val, cls]) =>
-      `<div class="tarjeta"><div class="etiqueta">${esc(etq)}</div><div class="valor ${cls || ""}">${esc(val)}</div></div>`)
-    .join("");
-  $("resumen").hidden = false;
-}
-
-function pista(html) {
-  $("resultado").insertAdjacentHTML("beforeend", `<p class="pista">${html}</p>`);
+function cargando() {
+  $("resultado").innerHTML = `
+    <section class="tarjeta tabla-card"><div class="esqueleto">
+      ${"<span></span>".repeat(6)}
+    </div></section>`;
 }
 
 function mostrarError(status, cuerpo, ruta) {
-  let titulo, explicacion;
-  if (status === 0) {
-    titulo = "No hay conexión con el servidor web";
-    explicacion = "El navegador no pudo comunicarse con el contenedor <code>web</code>.";
-  } else if (status === 502 || status === 504) {
+  const paso = (txt, ico, cls = "") => `<span class="paso ${cls}">${icono(ico)}${txt}</span>`;
+  const flecha = (rota) => `<span class="flecha ${rota ? "rota" : ""}">${rota ? "✕" : "→"}</span>`;
+  let titulo, explicacion, flujo, tipo = "";
+
+  if (status === 502 || status === 504) {
     titulo = "El microservicio de clientes no está disponible";
     explicacion =
-      "La web y el API Gateway siguen funcionando, pero el contenedor <code>clientes-api</code> " +
-      "no responde (está detenido o caído). Por eso ninguna de las 5 consultas puede obtener datos. " +
+      "La web y el API Gateway siguen funcionando, pero el contenedor <code>clientes-api</code> no responde " +
+      "(está detenido o caído). Por eso ninguna de las 5 consultas puede obtener datos. " +
       "La base de datos sigue intacta: al levantar el servicio otra vez, todo vuelve a funcionar.";
+    flujo = paso("Navegador", "globo") + flecha() + paso("Web + Gateway", "globo") + flecha(true) +
+            paso("clientes-api", "servidor", "mal") + flecha() + paso("PostgreSQL", "base", "gris");
   } else if (status === 503) {
+    tipo = "bd";
     titulo = "El microservicio no puede llegar a la base de datos";
     explicacion =
-      "El contenedor <code>clientes-api</code> está vivo y respondió, pero no logra conectarse " +
-      "a PostgreSQL (contenedor <code>db</code> detenido).";
+      "El contenedor <code>clientes-api</code> está vivo y respondió, pero no logra conectarse a PostgreSQL " +
+      "(contenedor <code>db</code> detenido). El servicio avisa que su dependencia falló.";
+    flujo = paso("Navegador", "globo") + flecha() + paso("Web + Gateway", "globo") + flecha() +
+            paso("clientes-api", "servidor") + flecha(true) + paso("PostgreSQL", "base", "mal");
+  } else if (status === 0) {
+    titulo = "No hay conexión con el servidor web";
+    explicacion = "El navegador no pudo comunicarse con el contenedor <code>web</code>.";
+    flujo = paso("Navegador", "globo") + flecha(true) + paso("Web + Gateway", "globo", "mal");
   } else if (status === 404) {
+    tipo = "bd";
     titulo = "No encontrado";
-    explicacion = esc(cuerpo?.detail || "El registro no existe.");
+    explicacion = esc(cuerpo?.detail || "El registro no existe.") + ". Revisa el valor e intenta de nuevo.";
+    flujo = "";
   } else {
     titulo = `Error ${status}`;
     explicacion = esc(cuerpo?.detail || "Ocurrió un error inesperado.");
+    flujo = "";
   }
+
   $("error").innerHTML = `
-    <h3>${titulo}</h3>
-    <p>${explicacion}</p>
-    <p><small>Petición: <code>GET ${esc(API + ruta)}</code> · Respuesta: <code>${status || "sin respuesta"}</code>
-    ${cuerpo?.detail && status !== 404 ? ` · ${esc(cuerpo.detail)}` : ""}</small></p>`;
+    <section class="tarjeta error-card ${tipo}">
+      <div class="error-icono">${icono("alerta")}</div>
+      <div>
+        <h3>${titulo}</h3>
+        <p>${explicacion}</p>
+        ${flujo ? `<div class="flujo">${flujo}</div>` : ""}
+        <div class="tecnico">
+          <span>Petición: <code>GET ${esc(API + ruta)}</code></span>
+          <span>Respuesta: <code>${status || "sin respuesta"}</code></span>
+        </div>
+        <button class="btn-secundario" id="reintentar">${icono("recargar")} Reintentar</button>
+      </div>
+    </section>`;
   $("error").hidden = false;
+  $("reintentar").addEventListener("click", consultar);
 }
 
 // ---------------------------------------------------------------------
-// Navegación entre consultas
+// Navegación
 // ---------------------------------------------------------------------
 let actual = null;
+
+function pintarMenu() {
+  $("menu").innerHTML = Object.entries(CONSULTAS).map(([clave, c]) => `
+    <button data-consulta="${clave}">
+      <span class="num">${icono(c.icono)}</span>
+      <span class="txt"><b>${c.num}. ${esc(c.menu)}</b><small>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</small></span>
+    </button>`).join("");
+  $("menu").querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => seleccionar(b.dataset.consulta)));
+}
+
+function inicio() {
+  actual = null;
+  document.querySelectorAll("#menu button").forEach((b) => b.classList.remove("activo"));
+  $("miga").textContent = "Panel principal";
+  $("titulo").textContent = "Microservicio de Clientes y Créditos";
+  $("descripcion").textContent = "Elige una de las 5 consultas. Cada una llama a un endpoint que ejecuta un SELECT sobre Northwind.";
+  ["parametros", "meta", "error", "resumen"].forEach((id) => ($(id).hidden = true));
+  $("resultado").innerHTML = `<div class="inicio-grid">${Object.entries(CONSULTAS).map(([clave, c]) => `
+    <button class="tarjeta acceso" data-ir="${clave}">
+      <span class="ico-grande">${icono(c.icono)}</span>
+      <b>${c.num}. ${esc(c.titulo)}</b>
+      <p>${esc(c.desc)}</p>
+      <code>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</code>
+    </button>`).join("")}</div>`;
+  $("resultado").querySelectorAll("[data-ir]").forEach((b) =>
+    b.addEventListener("click", () => seleccionar(b.dataset.ir)));
+}
 
 function seleccionar(clave) {
   actual = clave;
   const c = CONSULTAS[clave];
   document.querySelectorAll("#menu button").forEach((b) =>
     b.classList.toggle("activo", b.dataset.consulta === clave));
+  $("miga").textContent = `Consulta ${c.num} de 5`;
+  $("titulo").textContent = c.titulo;
+  $("descripcion").textContent = c.desc;
   $("parametros").hidden = c.params.length === 0;
   $("campo-cliente").hidden = !c.params.includes("cliente");
   $("campo-factura").hidden = !c.params.includes("factura");
@@ -217,75 +375,88 @@ function irA(clave, valores) {
 }
 
 async function consultar() {
+  if (!actual) return;
   const c = CONSULTAS[actual];
   const p = { cliente: $("cliente").value.trim().toUpperCase(), factura: $("factura").value.trim() };
   const ruta = c.ruta(p);
 
-  $("cabecera").hidden = false;
-  $("titulo").textContent = c.titulo;
+  $("meta").hidden = false;
   $("endpoint").textContent = `GET ${ruta}`;
   $("tiempo").textContent = "consultando…";
   $("error").hidden = true;
   $("resumen").hidden = true;
-  $("resultado").innerHTML = "";
+  cargando();
 
   const t0 = performance.now();
   let status = 0, cuerpo = null;
   try {
-    const r = await fetch(API + ruta);
+    const r = await fetch(API + ruta, { cache: "no-store" });
     status = r.status;
     cuerpo = await r.json().catch(() => null);
   } catch {
     status = 0;
   }
-  $("tiempo").textContent = `${Math.round(performance.now() - t0)} ms`;
+  $("tiempo").textContent = `respondió en ${Math.round(performance.now() - t0)} ms`;
 
   if (status === 200) {
     c.mostrar(cuerpo);
   } else {
+    $("resultado").innerHTML = "";
     mostrarError(status, cuerpo, ruta);
   }
   revisarEstado();
 }
 
 // ---------------------------------------------------------------------
-// Indicador de estado (consulta /health cada 3 segundos)
+// Estado del servicio + diagrama de arquitectura en vivo
 // ---------------------------------------------------------------------
+function pintarDiagrama(web, api, db) {
+  const nodo = (id, st) => ($(id).className = `nodo ${st}`);
+  const enlace = (id, st) => ($(id).className = `enlace ${st}`);
+  nodo("nodo-web", web);
+  nodo("nodo-api", api);
+  nodo("nodo-db", db);
+  enlace("enlace-api", web === "ok" && api === "ok" ? "ok" : api === "caido" ? "roto" : "");
+  enlace("enlace-db", api === "ok" && db === "ok" ? "ok" : db === "caido" ? "roto" : "");
+}
+
 async function revisarEstado() {
-  const caja = $("estado"), texto = $("estado-texto");
-  let clase, msg;
+  let clase, msg, web = "ok", api, db;
   try {
     const r = await fetch(API + "/health", { cache: "no-store" });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.base_datos === "ok") {
-      clase = "estado-ok"; msg = "Microservicio activo";
+      clase = "estado-ok"; msg = "Todos los servicios activos"; api = "ok"; db = "ok";
     } else if (r.ok) {
-      clase = "estado-bd"; msg = "Servicio activo · BD caída";
+      clase = "estado-bd"; msg = "Base de datos caída"; api = "ok"; db = "caido";
     } else {
-      clase = "estado-caido"; msg = "Microservicio caído";
+      clase = "estado-caido"; msg = "Microservicio caído"; api = "caido"; db = "desconocido";
     }
   } catch {
-    clase = "estado-caido"; msg = "Sin conexión";
+    clase = "estado-caido"; msg = "Sin conexión"; web = "caido"; api = "desconocido"; db = "desconocido";
   }
-  caja.className = `estado ${clase}`;
-  texto.textContent = msg;
+  $("estado").className = `estado ${clase}`;
+  $("estado-texto").textContent = msg;
+  pintarDiagrama(web, api, db);
 }
 
-// Llenar la lista de clientes del campo de búsqueda
 async function cargarListaClientes() {
   try {
     const r = await fetch(API + "/clientes");
     if (!r.ok) return;
     const datos = await r.json();
     $("lista-clientes").innerHTML = datos
-      .map((c) => `<option value="${esc(c.id)}">${esc(c.empresa)}</option>`)
-      .join("");
+      .map((c) => `<option value="${esc(c.id)}">${esc(c.empresa)}</option>`).join("");
   } catch { /* si el servicio está caído, el campo sigue funcionando a mano */ }
 }
 
 // ---------------------------------------------------------------------
-document.querySelectorAll("#menu button").forEach((b) =>
-  b.addEventListener("click", () => seleccionar(b.dataset.consulta)));
+// Arranque
+// ---------------------------------------------------------------------
+document.querySelectorAll("[data-icono]").forEach((el) => (el.outerHTML = icono(el.dataset.icono)));
+pintarMenu();
+inicio();
+$("ir-inicio").addEventListener("click", (e) => { e.preventDefault(); inicio(); });
 $("consultar").addEventListener("click", consultar);
 ["cliente", "factura"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") consultar(); }));
