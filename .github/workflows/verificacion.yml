@@ -1,0 +1,57 @@
+name: Verificación
+
+# Cada vez que alguien sube cambios se comprueba que:
+#  - las pruebas de la API pasan
+#  - los 3 contenedores levantan con docker compose
+#  - la demo de la falla (502 / 503 y recuperación) funciona
+on:
+  push:
+  pull_request:
+
+jobs:
+  pruebas-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: northwind
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d northwind"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cargar los datos de prueba
+        run: |
+          for f in db/01_northwind.sql db/02_pagos.sql; do
+            PGPASSWORD=postgres psql -h localhost -p 5433 -U postgres -d northwind -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Probar los 5 SELECT de sql/consultas.sql
+        run: PGPASSWORD=postgres psql -h localhost -p 5433 -U postgres -d northwind -v ON_ERROR_STOP=1 -f sql/consultas.sql > /dev/null
+      - name: Pruebas de la API
+        working-directory: api
+        run: |
+          pip install -r requirements-dev.txt
+          pytest -v
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar los 3 contenedores
+        run: docker compose up -d --build
+      - name: Demo completa (consultas, falla 502, falla 503 y recuperación)
+        run: bash scripts/smoke-test.sh
+      - name: Estado de los contenedores
+        if: always()
+        run: docker compose ps -a
+      - name: Logs si algo falló
+        if: failure()
+        run: docker compose logs --no-color

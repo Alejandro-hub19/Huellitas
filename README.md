@@ -2,6 +2,16 @@
 
 Prototipo funcional de un microservicio que hace 5 consultas (SELECT) sobre la base de datos **Northwind**, más una tabla extra de **Pagos**, y las muestra en una página web.
 
+[![Verificación](https://github.com/Alejandro-hub19/Huellitas/actions/workflows/verificacion.yml/badge.svg)](https://github.com/Alejandro-hub19/Huellitas/actions/workflows/verificacion.yml)
+
+| Panel principal | Créditos pendientes |
+|---|---|
+| ![Panel principal](docs/img/01-inicio.jpg) | ![Créditos pendientes](docs/img/02-creditos-pendientes.jpg) |
+
+| Pagos y saldo de una factura | Con el microservicio detenido |
+|---|---|
+| ![Pagos y saldo](docs/img/03-pagos-y-saldo.jpg) | ![Servicio caído](docs/img/04-servicio-caido.jpg) |
+
 ## Arquitectura
 
 ```mermaid
@@ -53,9 +63,36 @@ docker compose down               # apagar todo
 docker compose down -v            # apagar todo y borrar la base (se recrea al subir)
 ```
 
+## Pruebas
+
+**Pruebas de la API** (17 pruebas con `pytest`; necesitan la base levantada):
+
+```powershell
+docker compose up -d db
+cd api
+pip install -r requirements-dev.txt
+pytest
+```
+
+**Prueba de la demo completa sobre Docker** (consultas, falla 502, falla 503 y recuperación). Con todo levantado, en Git Bash:
+
+```bash
+bash scripts/smoke-test.sh
+```
+
+Estas dos verificaciones también corren solas en GitHub (pestaña **Actions**) cada vez que se sube un cambio.
+
+## Si Docker Desktop no arranca
+
+| Síntoma | Solución |
+|---|---|
+| `Docker Desktop is unable to start` | Falta el kernel de WSL 2. En una terminal **de administrador**: `wsl --update` y reiniciar Docker Desktop. |
+| Pide virtualización | Activarla en la BIOS (SVM o VT-x) y activar "Plataforma de máquina virtual" en Windows. |
+| `port is already allocated` | Otro programa usa el 8080, 8000 o 5433. Cambiar el puerto de la izquierda en `docker-compose.yml`. |
+
 ## Demo de la falla
 
-Ver el guion completo en [`docs/demo-falla.md`](docs/demo-falla.md). En resumen:
+Ver el guion completo en [`docs/demo-falla.md`](docs/demo-falla.md) y la guía para explicarlo en [`docs/exposicion.md`](docs/exposicion.md). En resumen:
 
 ```powershell
 docker stop clientes-api    # la web muestra "Microservicio caído" y las consultas dan 502
@@ -92,7 +129,9 @@ grupo5-microservicio-creditos/
 │   └── consultas.sql      # los 5 SELECT, para probarlos a mano
 ├── api/                   # microservicio (FastAPI)
 │   ├── main.py
+│   ├── tests/test_api.py  # 17 pruebas
 │   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   └── Dockerfile
 ├── web/                   # página + API Gateway (nginx)
 │   ├── index.html
@@ -100,9 +139,30 @@ grupo5-microservicio-creditos/
 │   ├── styles.css
 │   ├── nginx.conf
 │   └── Dockerfile
-└── docs/
-    └── demo-falla.md      # guion de la exposición
+├── scripts/
+│   └── smoke-test.sh      # repite la demo de la falla sobre Docker
+├── docs/
+│   ├── demo-falla.md      # guion paso a paso de la falla
+│   ├── exposicion.md      # guía para explicar el proyecto y preguntas probables
+│   └── img/               # capturas de pantalla
+├── specs/                 # Spec Kit: especificación, plan y tareas
+├── .specify/              # constitución y plantillas de Spec Kit
+├── .claude/skills/        # comandos /speckit-* para Claude Code
+└── .github/workflows/     # verificación automática (pruebas + Docker)
 ```
+
+## Documentación del proyecto (Spec Kit)
+
+El proyecto se documentó con [Spec Kit](https://github.com/github/spec-kit) (desarrollo guiado por especificaciones):
+
+| Documento | Contenido |
+|---|---|
+| [Constitución](.specify/memory/constitution.md) | Principios y reglas del proyecto |
+| [Especificación](specs/001-microservicio-clientes-creditos/spec.md) | Qué hace el sistema y por qué (historias de usuario) |
+| [Plan](specs/001-microservicio-clientes-creditos/plan.md) | Arquitectura y decisiones técnicas |
+| [Modelo de datos](specs/001-microservicio-clientes-creditos/data-model.md) | Tablas y fórmula del saldo |
+| [Contrato de la API](specs/001-microservicio-clientes-creditos/contracts/api.md) | Los endpoints con ejemplos |
+| [Tareas](specs/001-microservicio-clientes-creditos/tasks.md) | Lista de tareas y su estado |
 
 ## Reparto del trabajo
 
