@@ -138,8 +138,8 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 - [X] T038 Verificar las consultas y los endpoints contra PostgreSQL de prueba, incluyendo el 503
 - [X] T039 Verificar en el navegador las 5 consultas, la falla simulada y la recuperación
 - [X] T040 Verificar la demo completa sobre Docker real: se comprobó en GitHub Actions (Docker en Linux) con `scripts/smoke-test.sh`: consultas, falla 502, falla 503 y recuperación
-- [ ] T040b **Ensayar la demo en el equipo de la exposición** con Docker Desktop (en el equipo de desarrollo Docker Desktop aún no arranca: falta `wsl --update`)
-- [ ] T041 Confirmar que los puertos 8080, 8000 y 5433 no chocan con otro programa en el equipo de la exposición
+- [X] T040b Ensayar la demo con Docker Desktop en el equipo de desarrollo: se reparó WSL 2 (`wsl --update`), los 3 contenedores levantaron y `scripts/smoke-test.sh` pasó completo, igual que las 17 pruebas
+- [X] T041 Confirmar que los puertos 8080, 8000 y 5433 están libres en el equipo de desarrollo (los contenedores arrancaron sin conflicto). Repetir la comprobación si se expone en otro equipo
 - [X] T042 [P] Agregar pruebas automatizadas de los endpoints con `pytest` en `api/tests/` (17 pruebas)
 - [X] T043 [P] Agregar capturas de pantalla de la web al `README.md` (`docs/img/`)
 - [ ] T044 Revisar y ajustar entre los 3 integrantes `spec.md`, `plan.md` y esta lista antes de entregar
@@ -178,5 +178,5 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 
 ## Notas
 
-- Lo único pendiente importante es **T040b**: la demo ya se comprobó sobre Docker en GitHub Actions, pero falta ensayarla en el equipo donde se va a exponer.
+- La demo está comprobada sobre Docker en GitHub Actions y en el equipo de desarrollo. Lo único pendiente es **T044**: que los 3 integrantes revisen y ajusten los documentos antes de entregar. Si se expone en otro equipo, repetir `docker compose up -d --build` y `bash scripts/smoke-test.sh` antes de la clase.
 - Hacer commit después de cada tarea o grupo de tareas.
