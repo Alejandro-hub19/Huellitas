@@ -21,7 +21,7 @@ flowchart LR
 
 **Almacenamiento**: PostgreSQL 16 (Northwind reducida + tabla `pagos`)
 
-**Pruebas**: verificación manual con el guion de `docs/demo-falla.md` y las consultas de `sql/consultas.sql`. No hay pruebas automatizadas (ver tareas de pulido).
+**Pruebas**: 17 pruebas de la API con `pytest` (`api/tests/`), los 5 SELECT de `sql/consultas.sql` y `scripts/smoke-test.sh`, que repite la demo de la falla sobre Docker. Todo corre automáticamente en GitHub Actions (`.github/workflows/verificacion.yml`).
 
 **Plataforma de destino**: contenedores Linux con Docker Compose, ejecutados en Windows con Docker Desktop
 
@@ -82,8 +82,14 @@ web/
 ├── styles.css
 ├── nginx.conf            # Servidor web + API Gateway
 └── Dockerfile
+scripts/
+└── smoke-test.sh         # Repite la demo de la falla sobre Docker
 docs/
-└── demo-falla.md         # Guion de la exposición
+├── demo-falla.md         # Guion paso a paso de la falla
+├── exposicion.md         # Guía para explicar el proyecto
+└── img/                  # Capturas de pantalla
+.github/workflows/
+└── verificacion.yml      # Pruebas y demo automática en cada cambio
 ```
 
 **Decisión de estructura**: aplicación web con una carpeta por pieza desplegable (`db`, `api`, `web`), cada una con su propio contenedor. Así cada integrante trabaja en su carpeta y cada pieza se detiene por separado.

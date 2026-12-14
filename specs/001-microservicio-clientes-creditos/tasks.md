@@ -137,11 +137,16 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 - [X] T037 [P] Rediseñar la web: menú lateral, tarjetas de resumen, pantalla de inicio (`web/`)
 - [X] T038 Verificar las consultas y los endpoints contra PostgreSQL de prueba, incluyendo el 503
 - [X] T039 Verificar en el navegador las 5 consultas, la falla simulada y la recuperación
-- [ ] T040 **Ensayar la demo completa con Docker real** siguiendo `quickstart.md` y `docs/demo-falla.md` (aún no probado en Docker)
-- [ ] T041 Confirmar que el puerto 5433 de la base de datos no choca con otro programa en el equipo de la exposición
-- [ ] T042 [P] Agregar pruebas automatizadas de los endpoints (por ejemplo con `pytest`) en `api/tests/`
-- [ ] T043 [P] Agregar una captura de pantalla de la web al `README.md`
+- [X] T040 Verificar la demo completa sobre Docker real: se comprobó en GitHub Actions (Docker en Linux) con `scripts/smoke-test.sh`: consultas, falla 502, falla 503 y recuperación
+- [ ] T040b **Ensayar la demo en el equipo de la exposición** con Docker Desktop (en el equipo de desarrollo Docker Desktop aún no arranca: falta `wsl --update`)
+- [ ] T041 Confirmar que los puertos 8080, 8000 y 5433 no chocan con otro programa en el equipo de la exposición
+- [X] T042 [P] Agregar pruebas automatizadas de los endpoints con `pytest` en `api/tests/` (17 pruebas)
+- [X] T043 [P] Agregar capturas de pantalla de la web al `README.md` (`docs/img/`)
 - [ ] T044 Revisar y ajustar entre los 3 integrantes `spec.md`, `plan.md` y esta lista antes de entregar
+- [X] T045 Agregar `scripts/smoke-test.sh`, que repite la demo de la falla sobre los contenedores
+- [X] T046 Agregar el flujo de GitHub Actions `.github/workflows/verificacion.yml` (pruebas de la API, SELECT y demo en Docker)
+- [X] T047 Agregar healthcheck a `clientes-api` y cabecera `no-cache` en nginx
+- [X] T048 Escribir `docs/exposicion.md` con la guía para explicar el proyecto y las preguntas probables
 
 ---
 
@@ -173,5 +178,5 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 
 ## Notas
 
-- Lo único crítico pendiente es **T040**: sin un ensayo con Docker real no hay garantía de que los contenedores arranquen en el equipo de la exposición.
+- Lo único pendiente importante es **T040b**: la demo ya se comprobó sobre Docker en GitHub Actions, pero falta ensayarla en el equipo donde se va a exponer.
 - Hacer commit después de cada tarea o grupo de tareas.
