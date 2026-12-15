@@ -11,10 +11,12 @@ server {
 
     # DNS interno de Docker. Se resuelve el nombre del servicio en cada
     # petición, así nginx no se cae si clientes-api está detenido.
+    # (Con una IP, como en las máquinas virtuales, no se usa DNS.)
     resolver 127.0.0.11 valid=5s ipv6=off;
 
     location /api/ {
-        set $clientes_api http://clientes-api:8000;
+        # Dirección del microservicio: la pone la variable CLIENTES_API_URL
+        set $clientes_api ${CLIENTES_API_URL};
         rewrite ^/api/(.*)$ /$1 break;
         proxy_pass $clientes_api;
 
@@ -27,6 +29,6 @@ server {
 
     location @servicio_caido {
         default_type application/json;
-        return 502 '{"error":"microservicio_no_disponible","detail":"El API Gateway no pudo comunicarse con el microservicio clientes-api. El contenedor está detenido o no responde."}';
+        return 502 '{"error":"microservicio_no_disponible","detail":"El API Gateway no pudo comunicarse con el microservicio clientes-api. El servicio está detenido o no responde."}';
     }
 }

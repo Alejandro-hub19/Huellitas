@@ -1,0 +1,19 @@
+# TU PC (principal): página web + API Gateway (nginx)
+#
+# Desde la raíz del proyecto, en tu PC:
+#   docker compose -f vm\compose.web.yml up -d --build
+#
+# El gateway reenvía /api/ al microservicio que corre en la máquina virtual 1.
+# Si la IP de esa VM no es la de la guía, cámbiala así (PowerShell):
+#   $env:API_HOST = "192.168.56.12"; docker compose -f vm\compose.web.yml up -d --build
+name: grupo5-pc-web
+
+services:
+  web:
+    build: ../web
+    container_name: web
+    restart: unless-stopped
+    environment:
+      CLIENTES_API_URL: http://${API_HOST:-192.168.56.10}:8000
+    ports:
+      - "8080:80"

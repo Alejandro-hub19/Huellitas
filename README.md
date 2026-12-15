@@ -70,6 +70,10 @@ docker compose down               # apagar todo
 docker compose down -v            # apagar todo y borrar la base (se recrea al subir)
 ```
 
+## Con máquinas virtuales
+
+También se puede correr cada pieza en un computador distinto: tu PC con la web y el gateway, una **máquina virtual con el microservicio** y otra **con la base de datos**. Así la falla es más real, porque al microservicio le puedes apagar la máquina entera. Paso a paso en [`docs/maquinas-virtuales.md`](docs/maquinas-virtuales.md).
+
 ## Pruebas
 
 > **¿Eres del equipo y vas a probar el sistema?** Sigue la [guía de pruebas](docs/guia-pruebas.md): cada prueba dice qué hacer y qué resultado debe dar, y al final hay una tabla para anotar lo que encuentres.
@@ -147,14 +151,19 @@ grupo5-microservicio-creditos/
 │   ├── index.html
 │   ├── app.js
 │   ├── styles.css
-│   ├── nginx.conf
+│   ├── nginx.conf.template  # la dirección del microservicio sale de CLIENTES_API_URL
 │   └── Dockerfile
+├── vm/                    # para correr cada pieza en una máquina virtual distinta
+│   ├── compose.base-datos.yml   # VM 2: PostgreSQL
+│   ├── compose.api.yml          # VM 1: microservicio
+│   └── compose.web.yml          # tu PC: web + gateway
 ├── scripts/
 │   └── smoke-test.sh      # repite la demo de la falla sobre Docker
 ├── docs/
 │   ├── demo-falla.md      # guion paso a paso de la falla
 │   ├── exposicion.md      # guía para explicar el proyecto y preguntas probables
 │   ├── guia-pruebas.md    # pruebas para el equipo, con resultados esperados
+│   ├── maquinas-virtuales.md  # correr el proyecto en 2 máquinas virtuales
 │   └── img/               # capturas de pantalla
 ├── specs/                 # Spec Kit: especificación, plan y tareas
 ├── .specify/              # constitución y plantillas de Spec Kit

@@ -27,7 +27,7 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 
 - [X] T001 Crear la estructura de carpetas `db/`, `sql/`, `api/`, `web/`, `docs/`
 - [X] T002 [P] Crear `api/requirements.txt` y `api/Dockerfile` (Python 3.12, FastAPI, psycopg)
-- [X] T003 [P] Crear `web/Dockerfile` (nginx) y `web/nginx.conf` con el reenvío de `/api/*`
+- [X] T003 [P] Crear `web/Dockerfile` (nginx) y `web/nginx.conf.template` con el reenvío de `/api/*`
 - [X] T004 Crear `docker-compose.yml` con los contenedores `db`, `clientes-api` y `web`
 - [X] T005 [P] Crear `.gitignore` y `.gitattributes` (saltos de línea LF)
 
@@ -44,7 +44,7 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 - [X] T008 Crear `api/main.py` con la conexión a PostgreSQL y espera máxima de 3 s (responsable 2)
 - [X] T009 Agregar en `api/main.py` el manejo de errores que devuelve 503 si no hay base de datos (responsable 2)
 - [X] T010 Agregar el endpoint `GET /health` en `api/main.py` (responsable 2)
-- [X] T011 Configurar en `web/nginx.conf` la resolución de DNS en cada petición y la respuesta 502 con JSON (responsable 3)
+- [X] T011 Configurar en `web/nginx.conf.template` la resolución de DNS en cada petición y la respuesta 502 con JSON (responsable 3)
 - [X] T012 Configurar el healthcheck de `db` y `depends_on` en `docker-compose.yml`
 - [X] T013 Crear el esqueleto de la web: `web/index.html`, `web/styles.css` y `web/app.js` con el menú y la función de consulta (responsable 3)
 
@@ -185,3 +185,7 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 
 - La demo está comprobada sobre Docker en GitHub Actions y en el equipo de desarrollo. Lo único pendiente es **T044**: que los 3 integrantes revisen y ajusten los documentos antes de entregar. Si se expone en otro equipo, repetir `docker compose up -d --build` y `bash scripts/smoke-test.sh` antes de la clase.
 - Hacer commit después de cada tarea o grupo de tareas.
+- [X] T054 Hacer configurable la dirección del microservicio en el gateway (variable `CLIENTES_API_URL` en una plantilla de nginx)
+- [X] T055 Agregar `vm/compose.base-datos.yml`, `vm/compose.api.yml` y `vm/compose.web.yml` para correr cada pieza en una máquina distinta
+- [X] T056 Escribir `docs/maquinas-virtuales.md` y probar la separación en 3 piezas con Docker (502 al detener la API, 503 al detener la base)
+- [ ] T057 Ensayar la guía con 2 máquinas virtuales reales (VirtualBox + Ubuntu Server)

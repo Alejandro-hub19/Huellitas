@@ -81,7 +81,7 @@ web/
 ├── index.html            # Estructura de la página
 ├── app.js                # Llamadas a la API, tablas, estado y errores
 ├── styles.css
-├── nginx.conf            # Servidor web + API Gateway
+├── nginx.conf.template   # Servidor web + API Gateway (la IP del microservicio sale de CLIENTES_API_URL)
 └── Dockerfile
 scripts/
 └── smoke-test.sh         # Repite la demo de la falla sobre Docker
