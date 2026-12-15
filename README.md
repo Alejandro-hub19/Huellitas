@@ -65,6 +65,8 @@ docker compose down -v            # apagar todo y borrar la base (se recrea al s
 
 ## Pruebas
 
+> **¿Eres del equipo y vas a probar el sistema?** Sigue la [guía de pruebas](docs/guia-pruebas.md): cada prueba dice qué hacer y qué resultado debe dar, y al final hay una tabla para anotar lo que encuentres.
+
 **Pruebas de la API** (17 pruebas con `pytest`; necesitan la base levantada):
 
 ```powershell
@@ -144,6 +146,7 @@ grupo5-microservicio-creditos/
 ├── docs/
 │   ├── demo-falla.md      # guion paso a paso de la falla
 │   ├── exposicion.md      # guía para explicar el proyecto y preguntas probables
+│   ├── guia-pruebas.md    # pruebas para el equipo, con resultados esperados
 │   └── img/               # capturas de pantalla
 ├── specs/                 # Spec Kit: especificación, plan y tareas
 ├── .specify/              # constitución y plantillas de Spec Kit
