@@ -39,8 +39,15 @@ Cada pieza corre en su **propio contenedor Docker**:
 | 4 | `GET /facturas/{id}/pagos` | Pagos o abonos de una factura y su saldo |
 | 5 | `GET /creditos/pendientes` | Clientes con deuda, ordenados de mayor a menor |
 | – | `GET /health` | Estado del servicio y de la base (lo usa el indicador de la web) |
+| – | `GET /sql` | Los SELECT que ejecuta cada consulta (la web los muestra en **"Ver el SELECT"**) |
 
-El SQL de cada consulta está en [`sql/consultas.sql`](sql/consultas.sql) para probarlo directo en la base.
+El SQL de cada consulta está en [`sql/consultas.sql`](sql/consultas.sql) para probarlo directo en la base. Para **mostrar las tablas** (clientes, facturas, pagos y créditos) en una exposición:
+
+```powershell
+docker exec db psql -U postgres -d northwind -f /sql/demo-tablas.sql
+```
+
+![Ver el SELECT](docs/img/05-ver-el-select.jpg)
 
 ## Cómo correrlo
 
@@ -67,7 +74,7 @@ docker compose down -v            # apagar todo y borrar la base (se recrea al s
 
 > **¿Eres del equipo y vas a probar el sistema?** Sigue la [guía de pruebas](docs/guia-pruebas.md): cada prueba dice qué hacer y qué resultado debe dar, y al final hay una tabla para anotar lo que encuentres.
 
-**Pruebas de la API** (17 pruebas con `pytest`; necesitan la base levantada):
+**Pruebas de la API** (19 pruebas con `pytest`; necesitan la base levantada):
 
 ```powershell
 docker compose up -d db
@@ -128,10 +135,11 @@ grupo5-microservicio-creditos/
 │   ├── 01_northwind.sql   # tablas y datos de Northwind (reducido)
 │   └── 02_pagos.sql       # tabla Pagos + datos de prueba
 ├── sql/
-│   └── consultas.sql      # los 5 SELECT, para probarlos a mano
+│   ├── consultas.sql      # los 5 SELECT, para probarlos a mano
+│   └── demo-tablas.sql    # un SELECT por tabla para mostrar en la exposición
 ├── api/                   # microservicio (FastAPI)
 │   ├── main.py
-│   ├── tests/test_api.py  # 17 pruebas
+│   ├── tests/test_api.py  # 19 pruebas
 │   ├── requirements.txt
 │   ├── requirements-dev.txt
 │   └── Dockerfile

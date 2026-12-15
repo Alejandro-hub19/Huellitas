@@ -256,6 +256,34 @@ tr.clic td:last-child::after { content: "›"; margin-left: .6rem; color: var(--
 .tecnico { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .4rem 0 .9rem; font-size: .8rem; color: var(--texto-3); }
 .tecnico code { color: var(--texto-2); }
 
+/* Ver el SELECT */
+.sql-card { overflow: hidden; margin-top: 1rem; }
+.sql-card > summary {
+  display: flex; align-items: center; gap: .55rem; padding: .85rem 1.15rem;
+  cursor: pointer; font-weight: 600; font-size: .92rem; list-style: none; color: var(--marca);
+}
+.sql-card > summary::-webkit-details-marker { display: none; }
+.sql-card > summary::after { content: "▸"; margin-left: auto; color: var(--texto-3); transition: transform .15s; }
+.sql-card[open] > summary { border-bottom: 1px solid var(--borde); }
+.sql-card[open] > summary::after { transform: rotate(90deg); }
+.sql-nota { margin: 0; padding: .8rem 1.15rem 0; color: var(--texto-2); font-size: .85rem; }
+.sql-nota code { padding: .1rem .4rem; border-radius: 5px; background: #e8edf5; }
+.sql-paso { padding: .8rem 1.15rem 1rem; }
+.sql-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; font-size: .85rem; color: var(--texto-2); }
+.btn-copiar {
+  padding: .25rem .7rem; border: 1px solid var(--borde); border-radius: 7px;
+  background: var(--superficie); color: var(--texto-2); font-size: .78rem; cursor: pointer;
+}
+.btn-copiar:hover { background: #f5f7fb; }
+.sql-paso pre {
+  margin: 0; padding: 1rem 1.1rem; overflow-x: auto; border-radius: 10px;
+  background: #0b1730; color: #dbe5f5; font-size: .84rem; line-height: 1.55;
+}
+.sql-paso code { font-family: "Cascadia Code", Consolas, ui-monospace, monospace; font-size: inherit; background: none; padding: 0; }
+.s-kw { color: #7cb7ff; font-weight: 600; }
+.s-fn { color: #c4a7ff; }
+.s-cad { color: #9be39b; }
+
 footer { margin-top: auto; padding-top: 1.5rem; font-size: .8rem; color: var(--texto-3); }
 footer a { color: var(--marca); }
 

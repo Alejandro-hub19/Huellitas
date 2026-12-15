@@ -87,6 +87,19 @@ Si no hay pagos: `"pagado": 0`, `"saldo"` igual al total y `"pagos": []`.
 ```
 `base_datos` vale `"caida"` si el servicio no logra conectarse a PostgreSQL.
 
+## `GET /sql`
+
+Devuelve los SELECT que ejecuta cada consulta, en el orden en que se ejecutan. La web los muestra en **"Ver el SELECT que se ejecutó"**, cambiando cada `%s` por el valor escrito. Es el mismo SQL que usa la API; no necesita la base de datos.
+
+**200**
+```json
+{
+  "clientes": [ { "titulo": "Lista de clientes", "sql": "SELECT customer_id  AS id, ..." } ],
+  "facturas": [ { "titulo": "1. Comprobar que el cliente existe", "sql": "..." }, { "titulo": "2. Facturas del cliente con su total", "sql": "... WHERE o.customer_id = %s ..." } ],
+  "detalle": [ ... ], "pagos": [ ... ], "pendientes": [ ... ]
+}
+```
+
 ## Errores de infraestructura
 
 | Código | Quién lo devuelve | Cuándo | Cuerpo |

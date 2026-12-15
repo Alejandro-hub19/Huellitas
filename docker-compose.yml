@@ -16,6 +16,7 @@ services:
       - "5433:5432"
     volumes:
       - ./db:/docker-entrypoint-initdb.d:ro
+      - ./sql:/sql:ro   # para mostrar las tablas: docker exec db psql -U postgres -d northwind -f /sql/demo-tablas.sql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d northwind"]
       interval: 3s

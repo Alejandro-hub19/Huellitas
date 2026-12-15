@@ -260,6 +260,78 @@ function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio 
   }
 }
 
+// ---------------------------------------------------------------------
+// "Ver el SELECT": muestra el SQL exacto que ejecutó la consulta
+// (la API lo entrega en /sql; es el mismo que usa para consultar la base)
+// ---------------------------------------------------------------------
+let sqlCache = null;
+let sqlAbierto = false; // si se abre una vez, queda abierto en las demás consultas
+
+async function obtenerSql() {
+  if (sqlCache) return sqlCache;
+  try {
+    const r = await fetch(API + "/sql", { cache: "no-store" });
+    if (r.ok) sqlCache = await r.json();
+  } catch { /* sin servicio no hay SQL que mostrar */ }
+  return sqlCache;
+}
+
+// Pinta palabras clave, funciones y textos del SQL
+function resaltarSql(sql) {
+  const re = /('(?:[^']|'')*')|\b(SELECT|FROM|JOIN|LEFT|ON|WHERE|GROUP BY|ORDER BY|HAVING|WITH|AS|DESC|AND|FILTER)\b|\b(SUM|ROUND|COUNT|COALESCE)\b/g;
+  let salida = "", ultimo = 0, m;
+  while ((m = re.exec(sql))) {
+    salida += esc(sql.slice(ultimo, m.index));
+    const cls = m[1] ? "s-cad" : m[2] ? "s-kw" : "s-fn";
+    salida += `<span class="${cls}">${esc(m[0])}</span>`;
+    ultimo = re.lastIndex;
+  }
+  return salida + esc(sql.slice(ultimo));
+}
+
+// Cambia cada %s por el valor que se escribió, para ver el SELECT tal como se ejecutó
+function conValores(sql, valor) {
+  return sql.replace(/%s/g, valor);
+}
+
+async function mostrarSql(clave, p, numero) {
+  const datos = await obtenerSql();
+  if (!datos || !datos[clave] || numero !== numeroConsulta) return;
+
+  const param = clave === "facturas" ? `'${p.cliente.replace(/'/g, "''")}'`
+              : ["detalle", "pagos"].includes(clave) ? (/^\d+$/.test(p.factura) ? p.factura : `'${p.factura.replace(/'/g, "''")}'`)
+              : null;
+
+  const pasos = datos[clave].map((paso, i) => {
+    const texto = param === null ? paso.sql : conValores(paso.sql, param);
+    return `
+      <div class="sql-paso">
+        <div class="sql-cab">
+          <b>${esc(paso.titulo)}</b>
+          <button class="btn-copiar" data-i="${i}">Copiar</button>
+        </div>
+        <pre><code>${resaltarSql(texto)}</code></pre>
+      </div>`;
+  });
+
+  $("resultado").insertAdjacentHTML("beforeend", `
+    <details class="tarjeta sql-card" ${sqlAbierto ? "open" : ""}>
+      <summary>${icono("base")} Ver el SELECT que se ejecutó</summary>
+      <p class="sql-nota">Es el mismo SQL que usa la API para consultar PostgreSQL${param ? ` (con el valor <code>${esc(param)}</code> que escribiste)` : ""}.</p>
+      ${pasos.join("")}
+    </details>`);
+
+  const det = $("resultado").querySelector(".sql-card");
+  det.addEventListener("toggle", () => (sqlAbierto = det.open));
+  det.querySelectorAll(".btn-copiar").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const texto = det.querySelectorAll("pre code")[Number(b.dataset.i)].textContent;
+      try { await navigator.clipboard.writeText(texto); b.textContent = "¡Copiado!"; }
+      catch { b.textContent = "No se pudo copiar"; }
+      setTimeout(() => (b.textContent = "Copiar"), 1500);
+    }));
+}
+
 function cargando() {
   $("resultado").innerHTML = `
     <section class="tarjeta tabla-card"><div class="esqueleto">
@@ -338,6 +410,7 @@ function pintarMenu() {
 
 function inicio() {
   actual = null;
+  numeroConsulta++; // descarta cualquier respuesta que estuviera pendiente
   document.querySelectorAll("#menu button").forEach((b) => b.classList.remove("activo"));
   $("miga").textContent = "Panel principal";
   $("titulo").textContent = "Microservicio de Clientes y Créditos";
@@ -374,9 +447,15 @@ function irA(clave, valores) {
   seleccionar(clave);
 }
 
+// Cada consulta lleva un número: si el usuario cambia de consulta mientras otra
+// responde, la respuesta vieja se descarta para no pisar la pantalla nueva.
+let numeroConsulta = 0;
+
 async function consultar() {
   if (!actual) return;
   const c = CONSULTAS[actual];
+  const clave = actual;
+  const mia = ++numeroConsulta;
   const p = { cliente: $("cliente").value.trim().toUpperCase(), factura: $("factura").value.trim() };
   const ruta = c.ruta(p);
 
@@ -396,10 +475,12 @@ async function consultar() {
   } catch {
     status = 0;
   }
+  if (mia !== numeroConsulta) return; // el usuario ya pidió otra consulta
   $("tiempo").textContent = `respondió en ${Math.round(performance.now() - t0)} ms`;
 
   if (status === 200) {
     c.mostrar(cuerpo);
+    mostrarSql(clave, p, mia);
   } else {
     $("resultado").innerHTML = "";
     mostrarError(status, cuerpo, ruta);

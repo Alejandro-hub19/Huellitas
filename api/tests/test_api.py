@@ -57,6 +57,25 @@ def test_health(cliente):
 
 
 # ---------------------------------------------------------------------
+# /sql  (lo que muestra "Ver el SELECT" en la web)
+# ---------------------------------------------------------------------
+def test_sql_muestra_los_select_de_las_5_consultas(cliente):
+    r = cliente.get("/sql")
+    assert r.status_code == 200
+    d = r.json()
+    assert set(d) == {"clientes", "facturas", "detalle", "pagos", "pendientes"}
+    assert all(paso["sql"].lstrip().startswith(("SELECT", "WITH")) for pasos in d.values() for paso in pasos)
+    # Los SELECT con parámetro llevan %s para que la web ponga el valor
+    assert "%s" in d["facturas"][1]["sql"]
+    assert "%s" not in d["clientes"][0]["sql"]
+
+
+def test_sql_no_necesita_la_base_de_datos(cliente, monkeypatch):
+    monkeypatch.setattr(main, "DATABASE_URL", "postgresql://postgres:x@127.0.0.1:1/northwind")
+    assert cliente.get("/sql").status_code == 200
+
+
+# ---------------------------------------------------------------------
 # 1) /clientes
 # ---------------------------------------------------------------------
 def test_listar_clientes(cliente):

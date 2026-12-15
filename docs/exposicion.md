@@ -52,6 +52,18 @@ Recorre los botones del menú de arriba abajo. En cada uno señala el endpoint q
 | 4 | Clic en **Ver pagos y saldo**. | "Pagó 100 y 54: **154**. Falta **100**. El saldo es total menos pagos." | Suma de `pagos` por factura; el saldo se **calcula**, no se guarda. |
 | 5 | Clic en **Créditos pendientes**. | "9 clientes deben dinero; el que más debe es Ernst Handel con 1 360. Total por cobrar: 3 852." | `WITH` que calcula total y pagado por factura, `GROUP BY` cliente, `HAVING saldo > 0` y `ORDER BY saldo DESC`. |
 
+### Mostrar el SELECT de cada consulta
+
+Debajo de cada resultado hay un panel **"Ver el SELECT que se ejecutó"**. Al abrirlo se ve el SQL exacto, con el valor que escribiste (por ejemplo `WHERE order_id = 10249`), y queda abierto en las demás consultas. Tiene botón **Copiar**.
+
+Para mostrar las **tablas** directamente en la base (clientes, facturas, pagos y créditos), una sola orden:
+
+```powershell
+docker exec db psql -U postgres -d northwind -f /sql/demo-tablas.sql
+```
+
+Imprime, en este orden: la tabla de clientes, la de facturas con su total, la de pagos, el saldo de cada factura (total − pagos) y los créditos pendientes. Si prefieres una herramienta gráfica (DBeaver o pgAdmin), conéctate a `localhost`, puerto `5433`, usuario `postgres`, clave `postgres`, base `northwind` y pega los SELECT de [`sql/demo-tablas.sql`](../sql/demo-tablas.sql).
+
 Dos datos para recordar:
 
 - **Northwind no trae pagos**, así que creamos la tabla `pagos` (id, factura, fecha, monto, método) con datos de prueba.

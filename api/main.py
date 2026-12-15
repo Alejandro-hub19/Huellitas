@@ -6,6 +6,7 @@ más la tabla extra `pagos`.
 """
 
 import os
+import textwrap
 from contextlib import contextmanager
 
 import psycopg
@@ -56,6 +57,151 @@ async def db_unavailable(request: Request, exc: psycopg.OperationalError):
 
 
 # ---------------------------------------------------------------------
+# Los SELECT de cada consulta.
+# Se guardan aquí para que la API ejecute exactamente el mismo SQL que la web
+# muestra en "Ver el SELECT" (endpoint /sql) y que está en sql/consultas.sql.
+# ---------------------------------------------------------------------
+def _sql(texto: str) -> str:
+    """Quita la sangría para que el SELECT se vea ordenado en la web."""
+    return textwrap.dedent(texto).strip()
+
+
+SQL_CLIENTES = _sql(
+    """
+    SELECT customer_id  AS id,
+           company_name AS empresa,
+           contact_name AS contacto,
+           city         AS ciudad,
+           country      AS pais
+    FROM customers
+    ORDER BY company_name
+    """
+)
+
+SQL_EXISTE_CLIENTE = _sql(
+    """
+    SELECT company_name
+    FROM customers
+    WHERE customer_id = %s
+    """
+)
+
+SQL_FACTURAS_CLIENTE = _sql(
+    """
+    SELECT o.order_id   AS factura,
+           o.order_date AS fecha,
+           ROUND(SUM(d.unit_price * d.quantity * (1 - d.discount)), 2) AS total
+    FROM orders o
+    JOIN order_details d ON d.order_id = o.order_id
+    WHERE o.customer_id = %s
+    GROUP BY o.order_id, o.order_date
+    ORDER BY o.order_date
+    """
+)
+
+SQL_CABECERA_FACTURA = _sql(
+    """
+    SELECT o.order_id, o.order_date, c.customer_id, c.company_name
+    FROM orders o
+    JOIN customers c ON c.customer_id = o.customer_id
+    WHERE o.order_id = %s
+    """
+)
+
+SQL_DETALLE_FACTURA = _sql(
+    """
+    SELECT p.product_name AS producto,
+           d.quantity     AS cantidad,
+           d.unit_price   AS precio_unitario,
+           d.discount     AS descuento,
+           ROUND(d.unit_price * d.quantity * (1 - d.discount), 2) AS subtotal
+    FROM order_details d
+    JOIN products p ON p.product_id = d.product_id
+    WHERE d.order_id = %s
+    ORDER BY p.product_name
+    """
+)
+
+SQL_TOTAL_FACTURA = _sql(
+    """
+    SELECT ROUND(SUM(unit_price * quantity * (1 - discount)), 2) AS total
+    FROM order_details
+    WHERE order_id = %s
+    """
+)
+
+SQL_PAGOS_FACTURA = _sql(
+    """
+    SELECT pago_id    AS pago,
+           fecha_pago AS fecha,
+           monto,
+           metodo
+    FROM pagos
+    WHERE order_id = %s
+    ORDER BY fecha_pago
+    """
+)
+
+SQL_CREDITOS = _sql(
+    """
+    WITH totales AS (
+        SELECT o.order_id, o.customer_id,
+               SUM(d.unit_price * d.quantity * (1 - d.discount)) AS total
+        FROM orders o
+        JOIN order_details d ON d.order_id = o.order_id
+        GROUP BY o.order_id, o.customer_id
+    ),
+    pagado AS (
+        SELECT order_id, SUM(monto) AS pagado
+        FROM pagos
+        GROUP BY order_id
+    )
+    SELECT c.customer_id  AS id,
+           c.company_name AS empresa,
+           c.country      AS pais,
+           ROUND(SUM(t.total), 2)                          AS total_facturado,
+           ROUND(SUM(COALESCE(p.pagado, 0)), 2)            AS total_pagado,
+           ROUND(SUM(t.total - COALESCE(p.pagado, 0)), 2)  AS saldo,
+           COUNT(*) FILTER (WHERE t.total - COALESCE(p.pagado, 0) > 0)
+                                                           AS facturas_pendientes
+    FROM totales t
+    JOIN customers c ON c.customer_id = t.customer_id
+    LEFT JOIN pagado p ON p.order_id = t.order_id
+    GROUP BY c.customer_id, c.company_name, c.country
+    HAVING SUM(t.total - COALESCE(p.pagado, 0)) > 0
+    ORDER BY saldo DESC
+    """
+)
+
+# Qué SELECT usa cada consulta, en el orden en que se ejecutan
+CONSULTAS_SQL = {
+    "clientes": [("Lista de clientes", SQL_CLIENTES)],
+    "facturas": [
+        ("1. Comprobar que el cliente existe", SQL_EXISTE_CLIENTE),
+        ("2. Facturas del cliente con su total", SQL_FACTURAS_CLIENTE),
+    ],
+    "detalle": [
+        ("1. Datos de la factura y su cliente", SQL_CABECERA_FACTURA),
+        ("2. Productos de la factura", SQL_DETALLE_FACTURA),
+    ],
+    "pagos": [
+        ("1. Total de la factura", SQL_TOTAL_FACTURA),
+        ("2. Pagos de la factura (saldo = total − suma de pagos)", SQL_PAGOS_FACTURA),
+    ],
+    "pendientes": [("Clientes con deuda, de mayor a menor", SQL_CREDITOS)],
+}
+
+
+@app.get("/sql", tags=["Estado"])
+def ver_sql():
+    """Los SELECT que ejecuta cada consulta. La web los muestra en 'Ver el SELECT'."""
+    return {
+        consulta: [{"titulo": titulo, "sql": sql} for titulo, sql in pasos]
+        for consulta, pasos in CONSULTAS_SQL.items()
+    }
+
+
+# ---------------------------------------------------------------------
 # Salud del servicio (la usa la web para el indicador verde/rojo)
 # ---------------------------------------------------------------------
 @app.get("/health", tags=["Estado"])
@@ -75,17 +221,7 @@ def health():
 @app.get("/clientes", tags=["Consultas"])
 def listar_clientes():
     with get_cursor() as cur:
-        cur.execute(
-            """
-            SELECT customer_id  AS id,
-                   company_name AS empresa,
-                   contact_name AS contacto,
-                   city         AS ciudad,
-                   country      AS pais
-            FROM customers
-            ORDER BY company_name
-            """
-        )
+        cur.execute(SQL_CLIENTES)
         return cur.fetchall()
 
 
@@ -96,26 +232,12 @@ def listar_clientes():
 def facturas_de_cliente(cliente_id: str):
     cliente_id = cliente_id.upper()
     with get_cursor() as cur:
-        cur.execute(
-            "SELECT company_name FROM customers WHERE customer_id = %s", (cliente_id,)
-        )
+        cur.execute(SQL_EXISTE_CLIENTE, (cliente_id,))
         cliente = cur.fetchone()
         if not cliente:
             raise HTTPException(404, f"No existe el cliente {cliente_id}")
 
-        cur.execute(
-            """
-            SELECT o.order_id   AS factura,
-                   o.order_date AS fecha,
-                   ROUND(SUM(d.unit_price * d.quantity * (1 - d.discount)), 2) AS total
-            FROM orders o
-            JOIN order_details d ON d.order_id = o.order_id
-            WHERE o.customer_id = %s
-            GROUP BY o.order_id, o.order_date
-            ORDER BY o.order_date
-            """,
-            (cliente_id,),
-        )
+        cur.execute(SQL_FACTURAS_CLIENTE, (cliente_id,))
         return {
             "cliente": cliente_id,
             "empresa": cliente["company_name"],
@@ -129,33 +251,12 @@ def facturas_de_cliente(cliente_id: str):
 @app.get("/facturas/{factura_id}", tags=["Consultas"])
 def detalle_factura(factura_id: int):
     with get_cursor() as cur:
-        cur.execute(
-            """
-            SELECT o.order_id, o.order_date, c.customer_id, c.company_name
-            FROM orders o
-            JOIN customers c ON c.customer_id = o.customer_id
-            WHERE o.order_id = %s
-            """,
-            (factura_id,),
-        )
+        cur.execute(SQL_CABECERA_FACTURA, (factura_id,))
         cabecera = cur.fetchone()
         if not cabecera:
             raise HTTPException(404, f"No existe la factura {factura_id}")
 
-        cur.execute(
-            """
-            SELECT p.product_name AS producto,
-                   d.quantity     AS cantidad,
-                   d.unit_price   AS precio_unitario,
-                   d.discount     AS descuento,
-                   ROUND(d.unit_price * d.quantity * (1 - d.discount), 2) AS subtotal
-            FROM order_details d
-            JOIN products p ON p.product_id = d.product_id
-            WHERE d.order_id = %s
-            ORDER BY p.product_name
-            """,
-            (factura_id,),
-        )
+        cur.execute(SQL_DETALLE_FACTURA, (factura_id,))
         lineas = cur.fetchall()
         return {
             "factura": cabecera["order_id"],
@@ -173,30 +274,12 @@ def detalle_factura(factura_id: int):
 @app.get("/facturas/{factura_id}/pagos", tags=["Consultas"])
 def pagos_de_factura(factura_id: int):
     with get_cursor() as cur:
-        cur.execute(
-            """
-            SELECT ROUND(SUM(unit_price * quantity * (1 - discount)), 2) AS total
-            FROM order_details
-            WHERE order_id = %s
-            """,
-            (factura_id,),
-        )
+        cur.execute(SQL_TOTAL_FACTURA, (factura_id,))
         total = cur.fetchone()["total"]
         if total is None:
             raise HTTPException(404, f"No existe la factura {factura_id}")
 
-        cur.execute(
-            """
-            SELECT pago_id    AS pago,
-                   fecha_pago AS fecha,
-                   monto,
-                   metodo
-            FROM pagos
-            WHERE order_id = %s
-            ORDER BY fecha_pago
-            """,
-            (factura_id,),
-        )
+        cur.execute(SQL_PAGOS_FACTURA, (factura_id,))
         pagos = cur.fetchall()
         pagado = sum(p["monto"] for p in pagos)
         return {
@@ -214,34 +297,5 @@ def pagos_de_factura(factura_id: int):
 @app.get("/creditos/pendientes", tags=["Consultas"])
 def creditos_pendientes():
     with get_cursor() as cur:
-        cur.execute(
-            """
-            WITH totales AS (
-                SELECT o.order_id, o.customer_id,
-                       SUM(d.unit_price * d.quantity * (1 - d.discount)) AS total
-                FROM orders o
-                JOIN order_details d ON d.order_id = o.order_id
-                GROUP BY o.order_id, o.customer_id
-            ),
-            pagado AS (
-                SELECT order_id, SUM(monto) AS pagado
-                FROM pagos
-                GROUP BY order_id
-            )
-            SELECT c.customer_id  AS id,
-                   c.company_name AS empresa,
-                   c.country      AS pais,
-                   ROUND(SUM(t.total), 2)                          AS total_facturado,
-                   ROUND(SUM(COALESCE(p.pagado, 0)), 2)            AS total_pagado,
-                   ROUND(SUM(t.total - COALESCE(p.pagado, 0)), 2)  AS saldo,
-                   COUNT(*) FILTER (WHERE t.total - COALESCE(p.pagado, 0) > 0)
-                                                                   AS facturas_pendientes
-            FROM totales t
-            JOIN customers c ON c.customer_id = t.customer_id
-            LEFT JOIN pagado p ON p.order_id = t.order_id
-            GROUP BY c.customer_id, c.company_name, c.country
-            HAVING SUM(t.total - COALESCE(p.pagado, 0)) > 0
-            ORDER BY saldo DESC
-            """
-        )
+        cur.execute(SQL_CREDITOS)
         return cur.fetchall()

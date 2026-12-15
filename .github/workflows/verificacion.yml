@@ -35,6 +35,8 @@ jobs:
           done
       - name: Probar los 5 SELECT de sql/consultas.sql
         run: PGPASSWORD=postgres psql -h localhost -p 5433 -U postgres -d northwind -v ON_ERROR_STOP=1 -f sql/consultas.sql > /dev/null
+      - name: Probar el script para mostrar las tablas (sql/demo-tablas.sql)
+        run: PGPASSWORD=postgres psql -h localhost -p 5433 -U postgres -d northwind -v ON_ERROR_STOP=1 -f sql/demo-tablas.sql > /dev/null
       - name: Pruebas de la API
         working-directory: api
         run: |

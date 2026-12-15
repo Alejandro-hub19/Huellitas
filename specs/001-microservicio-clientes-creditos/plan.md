@@ -21,7 +21,7 @@ flowchart LR
 
 **Almacenamiento**: PostgreSQL 16 (Northwind reducida + tabla `pagos`)
 
-**Pruebas**: 17 pruebas de la API con `pytest` (`api/tests/`), los 5 SELECT de `sql/consultas.sql` y `scripts/smoke-test.sh`, que repite la demo de la falla sobre Docker. Todo corre automáticamente en GitHub Actions (`.github/workflows/verificacion.yml`).
+**Pruebas**: 19 pruebas de la API con `pytest` (`api/tests/`), los 5 SELECT de `sql/consultas.sql` y `scripts/smoke-test.sh`, que repite la demo de la falla sobre Docker. Todo corre automáticamente en GitHub Actions (`.github/workflows/verificacion.yml`).
 
 **Plataforma de destino**: contenedores Linux con Docker Compose, ejecutados en Windows con Docker Desktop
 
@@ -71,7 +71,8 @@ db/
 ├── 01_northwind.sql      # Northwind reducida (se carga al crear la base)
 └── 02_pagos.sql          # Tabla pagos + datos de prueba
 sql/
-└── consultas.sql         # Los 5 SELECT para probar a mano
+├── consultas.sql         # Los 5 SELECT para probar a mano
+└── demo-tablas.sql       # Un SELECT por tabla para mostrar en la exposición
 api/
 ├── main.py               # Microservicio FastAPI
 ├── requirements.txt

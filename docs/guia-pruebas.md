@@ -156,7 +156,7 @@ pytest
 
 | # | Debe pasar |
 |---|---|
-| P8.2 | **17 passed**. |
+| P8.2 | **19 passed**. |
 
 ---
 
@@ -170,7 +170,9 @@ pytest
 | P9.4 | Reducir la ventana del navegador a un ancho de celular | El menú pasa arriba y el contenido sigue legible. |
 | P9.5 | Ver el log del servicio: `docker compose logs -f clientes-api` | Se ve una línea por cada consulta que haces en la web. |
 | P9.6 | Entrar a la base: `docker exec -it db psql -U postgres -d northwind` y ejecutar `SELECT COUNT(*) FROM pagos;` | Devuelve **21**. Salir con `\q`. |
-| P9.7 | Apagar y volver a empezar: `docker compose down -v` y luego `docker compose up -d --build` | Todo vuelve a levantarse y los datos de prueba se cargan solos. |
+| P9.7 | En cualquier consulta, abrir **"Ver el SELECT que se ejecutó"** | Se ve el SQL con colores y el valor escrito (por ejemplo `WHERE order_id = 10249`). En facturas, detalle y pagos hay 2 SELECT. Al pasar a otra consulta el panel sigue abierto. El botón **Copiar** copia el SQL. |
+| P9.8 | `docker exec db psql -U postgres -d northwind -f /sql/demo-tablas.sql` | Imprime 5 resultados: clientes (12 filas), facturas (24), pagos (21), saldo por factura (24) y créditos pendientes (9 clientes, Ernst Handel primero con 1360.00). |
+| P9.9 | Apagar y volver a empezar: `docker compose down -v` y luego `docker compose up -d --build` | Todo vuelve a levantarse y los datos de prueba se cargan solos. |
 
 ---
 

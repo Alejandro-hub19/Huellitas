@@ -138,15 +138,20 @@ description: "Lista de tareas: consulta de clientes, facturas y créditos"
 - [X] T038 Verificar las consultas y los endpoints contra PostgreSQL de prueba, incluyendo el 503
 - [X] T039 Verificar en el navegador las 5 consultas, la falla simulada y la recuperación
 - [X] T040 Verificar la demo completa sobre Docker real: se comprobó en GitHub Actions (Docker en Linux) con `scripts/smoke-test.sh`: consultas, falla 502, falla 503 y recuperación
-- [X] T040b Ensayar la demo con Docker Desktop en el equipo de desarrollo: se reparó WSL 2 (`wsl --update`), los 3 contenedores levantaron y `scripts/smoke-test.sh` pasó completo, igual que las 17 pruebas
+- [X] T040b Ensayar la demo con Docker Desktop en el equipo de desarrollo: se reparó WSL 2 (`wsl --update`), los 3 contenedores levantaron y `scripts/smoke-test.sh` pasó completo, igual que las pruebas de la API
 - [X] T041 Confirmar que los puertos 8080, 8000 y 5433 están libres en el equipo de desarrollo (los contenedores arrancaron sin conflicto). Repetir la comprobación si se expone en otro equipo
-- [X] T042 [P] Agregar pruebas automatizadas de los endpoints con `pytest` en `api/tests/` (17 pruebas)
+- [X] T042 [P] Agregar pruebas automatizadas de los endpoints con `pytest` en `api/tests/` (ahora 19 pruebas)
 - [X] T043 [P] Agregar capturas de pantalla de la web al `README.md` (`docs/img/`)
 - [ ] T044 Revisar y ajustar entre los 3 integrantes `spec.md`, `plan.md` y esta lista antes de entregar
 - [X] T045 Agregar `scripts/smoke-test.sh`, que repite la demo de la falla sobre los contenedores
 - [X] T046 Agregar el flujo de GitHub Actions `.github/workflows/verificacion.yml` (pruebas de la API, SELECT y demo en Docker)
 - [X] T047 Agregar healthcheck a `clientes-api` y cabecera `no-cache` en nginx
 - [X] T048 Escribir `docs/exposicion.md` con la guía para explicar el proyecto y las preguntas probables
+- [X] T049 Guardar cada SELECT como constante en `api/main.py` y exponerlos en `GET /sql`, de modo que la API ejecuta exactamente el SQL que se muestra
+- [X] T050 Agregar a la web el panel "Ver el SELECT que se ejecutó" con valores sustituidos, colores y botón Copiar (`web/app.js`, `web/styles.css`)
+- [X] T051 Agregar `sql/demo-tablas.sql` (un SELECT por tabla: clientes, facturas, pagos y créditos) y montarlo en el contenedor `db` en `/sql`
+- [X] T052 Corregir el indicador de estado que quedaba pegado tras recuperar el servicio (respuestas viejas pisaban las nuevas) y descartar respuestas de consultas ya reemplazadas
+- [X] T053 Pruebas de `/sql` (19 pruebas en total)
 
 ---
 
