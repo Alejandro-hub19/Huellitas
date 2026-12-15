@@ -420,10 +420,16 @@ function pintarDiagrama(web, api, db) {
   enlace("enlace-db", api === "ok" && db === "ok" ? "ok" : db === "caido" ? "roto" : "");
 }
 
+// Cada revisión lleva un número. Si una revisión lenta termina después de otra
+// más nueva (por ejemplo, la que empezó con el servicio caído), se descarta
+// para que no pise el estado actual.
+let secuenciaEstado = 0;
+
 async function revisarEstado() {
+  const mia = ++secuenciaEstado;
   let clase, msg, web = "ok", api, db;
   try {
-    const r = await fetch(API + "/health", { cache: "no-store" });
+    const r = await fetch(API + "/health", { cache: "no-store", signal: AbortSignal.timeout(8000) });
     const d = await r.json().catch(() => ({}));
     if (r.ok && d.base_datos === "ok") {
       clase = "estado-ok"; msg = "Todos los servicios activos"; api = "ok"; db = "ok";
@@ -435,9 +441,16 @@ async function revisarEstado() {
   } catch {
     clase = "estado-caido"; msg = "Sin conexión"; web = "caido"; api = "desconocido"; db = "desconocido";
   }
+  if (mia !== secuenciaEstado) return; // ya hay una revisión más nueva
   $("estado").className = `estado ${clase}`;
   $("estado-texto").textContent = msg;
   pintarDiagrama(web, api, db);
+}
+
+// Revisa el estado una vez terminada la anterior (sin acumular peticiones)
+async function vigilar() {
+  await revisarEstado();
+  setTimeout(vigilar, 1500);
 }
 
 async function cargarListaClientes() {
@@ -461,6 +474,5 @@ $("consultar").addEventListener("click", consultar);
 ["cliente", "factura"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") consultar(); }));
 
-revisarEstado();
-setInterval(revisarEstado, 3000);
+vigilar();
 cargarListaClientes();

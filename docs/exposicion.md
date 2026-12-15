@@ -62,8 +62,8 @@ Dos datos para recordar:
 Sigue [`demo-falla.md`](demo-falla.md). Resumen:
 
 1. En la terminal: `docker stop clientes-api`.
-2. Espera unos 3 segundos: el indicador pasa a **rojo** y en el diagrama `clientes-api` se corta.
-3. Haz clic en cualquier consulta: aparece el error **502** con el recorrido de la petición.
+2. Espera unos 3 a 4 segundos: el indicador pasa a **rojo** y en el diagrama `clientes-api` se corta.
+3. Haz clic en cualquier consulta: tras unos 3 segundos de carga aparece el error **502** con el recorrido de la petición. Esa pausa es normal (Docker demora ese tiempo en avisar que el servicio ya no existe); úsala para explicar qué está pasando.
 4. `docker compose ps`: `web` y `db` siguen *running*; solo `clientes-api` está detenido.
 5. Explica el porqué (ver abajo).
 6. `docker start clientes-api`: todo vuelve sin reiniciar nada más.

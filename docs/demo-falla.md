@@ -44,7 +44,7 @@ docker stop clientes-api
 En la web:
 
 1. En unos 3 segundos el indicador cambia a **rojo: "Microservicio caído"**, y en el diagrama del menú el nodo `clientes-api` se pone rojo y parpadea, con la línea cortada.
-2. Haz clic en cualquier botón (o en **Consultar**). Aparece el recuadro rojo **"El microservicio de clientes no está disponible"**, con el recorrido de la petición (Navegador → Web + Gateway ✕ clientes-api) y la respuesta **502**.
+2. Haz clic en cualquier botón (o en **Consultar**). Tras unos 3 segundos de animación de carga aparece el recuadro rojo **"El microservicio de clientes no está disponible"**, con el recorrido de la petición (Navegador → Web + Gateway ✕ clientes-api) y la respuesta **502**. Esa pausa de ~3 segundos es normal: Docker demora ese tiempo en avisar que el servicio ya no existe. Aprovéchala para explicar lo que está pasando; no es un fallo de la web.
 3. Muestra que los otros contenedores siguen vivos:
 
 ```powershell

@@ -98,9 +98,9 @@ docker stop clientes-api
 
 | # | Qué comprobar | Debe pasar |
 |---|---|---|
-| P6.1 | A los ~3 segundos | Indicador **rojo**: "Microservicio caído". |
+| P6.1 | A los 3 a 5 segundos | Indicador **rojo**: "Microservicio caído". |
 | P6.2 | Diagrama del menú | `clientes-api` en rojo y parpadeando; la línea se corta; PostgreSQL en gris. |
-| P6.3 | Clic en cualquier consulta | Recuadro rojo **"El microservicio de clientes no está disponible"**, con el recorrido de la petición y la respuesta **502**. |
+| P6.3 | Clic en cualquier consulta (tarda ~3 s en responder; es normal) | Recuadro rojo **"El microservicio de clientes no está disponible"**, con el recorrido de la petición y la respuesta **502**. |
 | P6.4 | `docker compose ps` | `web` y `db` siguen *Up*; solo `clientes-api` está detenido. |
 | P6.5 | La página sigue cargando | Se puede navegar por el menú sin que la web se caiga. |
 
@@ -120,7 +120,7 @@ docker stop db
 
 | # | Qué comprobar | Debe pasar |
 |---|---|---|
-| P7.1 | A los ~3 segundos | Indicador **naranja**: "Base de datos caída". |
+| P7.1 | A los 3 a 5 segundos | Indicador **naranja**: "Base de datos caída". |
 | P7.2 | Diagrama | `clientes-api` sigue **verde**; PostgreSQL en **rojo**. |
 | P7.3 | Clic en cualquier consulta | Recuadro **naranja** "El microservicio no puede llegar a la base de datos", respuesta **503**. |
 
