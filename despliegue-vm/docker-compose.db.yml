@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: northwind
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "192.168.56.13:5432:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - ./sql:/sql:ro

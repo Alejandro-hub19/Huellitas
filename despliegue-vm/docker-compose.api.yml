@@ -1,0 +1,9 @@
+services:
+  clientes-api:
+    build: ./api
+    container_name: clientes-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@192.168.56.13:5432/northwind
+    ports:
+      - "192.168.56.12:8000:8000"

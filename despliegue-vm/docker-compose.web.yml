@@ -1,0 +1,7 @@
+services:
+  web:
+    build: ./web
+    container_name: web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
