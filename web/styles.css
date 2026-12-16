@@ -168,7 +168,7 @@ button { font: inherit; }
   padding: .3rem .65rem; border-radius: 999px; font-weight: 700;
   background: #e8efff; color: #1e40af;
 }
-.origen-datos[data-cache="HIT"] { background: var(--ok-suave); color: var(--ok); }
+.origen-datos[data-cache="HIT"] { background: var(--ok-suave); color: #166534; }
 .meta-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .8rem; margin-left: auto; }
 .meta-acciones label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; color: var(--texto-2); }
 .meta-acciones input { width: auto; margin: 0; accent-color: var(--marca); }
@@ -236,6 +236,38 @@ tr.clic td:last-child::after { content: "›"; margin-left: .6rem; color: var(--
 .pie-tabla a:hover { text-decoration: underline; }
 
 .vacio { padding: 2.5rem 1rem; text-align: center; color: var(--texto-3); }
+
+/* Créditos pendientes */
+.kpis:has(.kpi-cobro) { grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)); }
+.kpis:has(.kpi-cobro) .kpi { display: grid; align-content: center; min-height: 100px; }
+.kpi-cobro {
+  background: linear-gradient(130deg, var(--lateral), var(--lateral-2));
+  color: #fff;
+  border-color: transparent;
+}
+.kpi-cobro .etiqueta { color: #bfcfec; font-size: .85rem; }
+.kpi-cobro .valor { font-size: clamp(1.65rem, 3.2vw, 2.45rem); font-variant-numeric: tabular-nums; }
+.tabla-creditos .tabla-cab { flex-wrap: wrap; }
+.tabla-creditos .buscar { max-width: 100%; }
+.tabla-creditos .buscar input { max-width: 100%; }
+.tabla-creditos table { table-layout: fixed; }
+.tabla-creditos th, .tabla-creditos td { white-space: normal; }
+.tabla-creditos th:first-child { width: 48%; }
+.tabla-creditos th:nth-child(2) { width: 26%; }
+.credito-cliente { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.credito-identidad { display: block; margin-top: .2rem; color: var(--texto-2); font-size: .8rem; }
+.credito-saldo { color: var(--lateral-2); font-weight: 750; }
+.credito-acciones { text-align: right; }
+.credito-facturas { justify-content: center; padding: .42rem .65rem; color: #1e40af; font-size: .8rem; }
+.credito-detalle { margin-top: .35rem; font-size: .8rem; color: var(--texto-2); }
+.credito-detalle summary { width: fit-content; cursor: pointer; color: #1e40af; font-weight: 600; }
+.credito-detalle dl { display: grid; gap: .3rem; margin: .45rem 0 0; }
+.credito-detalle dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .15rem .45rem; }
+.credito-detalle dd { margin: 0; color: var(--texto); font-variant-numeric: tabular-nums; }
+.credito-detalle summary:focus-visible, .credito-facturas:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
 
 /* Cargando */
 .esqueleto { padding: 1rem 1.15rem; display: grid; gap: .8rem; }
@@ -315,4 +347,11 @@ footer a { color: var(--marca); }
   .arq { margin-top: 1rem; }
   .contenido { padding: 1.2rem; }
   .barra { flex-direction: column; }
+}
+
+@media (max-width: 600px) {
+  .kpis:has(.kpi-cobro) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-cobro { grid-column: 1 / -1; }
+  .tabla-creditos th, .tabla-creditos td { padding: .65rem .45rem; }
+  .credito-facturas { padding: .3rem .35rem; }
 }

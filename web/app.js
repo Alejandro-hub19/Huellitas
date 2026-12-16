@@ -162,31 +162,42 @@ const CONSULTAS = {
       const deuda = datos.reduce((s, c) => s + Number(c.saldo), 0);
       const facturas = datos.reduce((s, c) => s + Number(c.facturas_pendientes), 0);
       kpis([
-        { etq: "Deuda total", val: dinero(deuda), cls: "peligro" },
+        { etq: "Por cobrar", val: dinero(deuda), cls: "kpi-cobro" },
         { etq: "Clientes con deuda", val: datos.length },
         { etq: "Facturas pendientes", val: facturas },
-        { etq: "Mayor deudor", val: datos[0]?.empresa ?? "—", sub: datos[0] ? dinero(datos[0].saldo) : "", chico: true },
       ]);
       tablaCard({
         titulo: "Clientes con saldo pendiente",
+        clase: "tabla-creditos",
         buscar: true,
-        columnas: ["#", "Cliente", "País", { t: "Facturado", num: true }, { t: "Pagado", num: true },
-                   "Avance de pago", { t: "Saldo", num: true }, { t: "Fact.", num: true }],
-        filas: datos.map((c, i) => {
+        vacio: "No hay clientes con saldo pendiente.",
+        columnas: ["Cliente", { t: "Saldo pendiente", num: true }, { t: "Facturas", cls: "credito-acciones" }],
+        filas: datos.map((c) => {
           const porc = Math.round((Number(c.total_pagado) / Number(c.total_facturado)) * 100);
           return [
-            { t: i + 1, cls: "mono" },
-            { h: `<span class="fuerte">${esc(c.empresa)}</span> <span class="chip id">${esc(c.id)}</span>` },
-            c.pais,
-            { t: dinero(c.total_facturado), num: true },
-            { t: dinero(c.total_pagado), num: true },
-            { h: barra(porc) },
-            { t: dinero(c.saldo), num: true, cls: "deuda" },
-            { t: c.facturas_pendientes, num: true },
+            { h: `
+              <span class="credito-cliente">${esc(c.empresa)}</span>
+              <span class="credito-identidad">${esc(c.id)} · ${esc(c.pais)}</span>
+              <details class="credito-detalle">
+                <summary aria-label="Ver desglose de ${esc(c.empresa)}">Ver desglose</summary>
+                <dl>
+                  <div><dt>Facturado</dt><dd>${esc(dinero(c.total_facturado))}</dd></div>
+                  <div><dt>Pagado</dt><dd>${esc(dinero(c.total_pagado))}</dd></div>
+                  <div><dt>Avance de pago</dt><dd>${esc(porc)} %</dd></div>
+                  <div><dt>Facturas pendientes</dt><dd>${esc(c.facturas_pendientes)}</dd></div>
+                </dl>
+              </details>` },
+            { t: dinero(c.saldo), num: true, cls: "credito-saldo" },
+            { cls: "credito-acciones", h: `
+              <button class="btn-secundario credito-facturas" type="button"
+                      aria-label="Ver facturas de ${esc(c.empresa)}" data-ir-facturas="${esc(c.id)}">
+                Ver facturas
+              </button>` },
           ];
         }),
-        clic: (i) => irA("facturas", { cliente: datos[i].id }),
-        pie: "Haz clic en un cliente para ver sus facturas.",
+      });
+      $("resultado").querySelectorAll("[data-ir-facturas]").forEach((boton) => {
+        boton.addEventListener("click", () => irA("facturas", { cliente: boton.dataset.irFacturas }));
       });
     },
   },
@@ -210,7 +221,7 @@ function kpis(items) {
   $("resumen").hidden = false;
 }
 
-function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio }) {
+function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio, clase = "" }) {
   const celda = (c, tag) => {
     const o = typeof c === "object" && c !== null ? c : { t: c };
     const clases = [o.num ? "num" : "", o.cls || ""].join(" ").trim();
@@ -226,10 +237,10 @@ function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio 
     : `<div class="vacio">${esc(vacio || "Sin resultados.")}</div>`;
 
   $("resultado").innerHTML = `
-    <section class="tarjeta tabla-card">
+    <section class="tarjeta tabla-card ${clase}">
       <div class="tabla-cab">
         <h3>${esc(titulo)}<span class="contador" id="contador">${filas.length} registros</span></h3>
-        ${buscar && filas.length ? `<div class="buscar">${icono("buscar")}<input id="filtro" placeholder="Buscar en la tabla…"></div>` : ""}
+        ${buscar && filas.length ? `<div class="buscar">${icono("buscar")}<input id="filtro" aria-label="Buscar en la tabla" placeholder="Buscar en la tabla…"></div>` : ""}
       </div>
       ${cuerpo}
       ${pie ? `<div class="pie-tabla">${pieHtml ? pie : `<span>${esc(pie)}</span>`}</div>` : ""}
