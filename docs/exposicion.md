@@ -23,7 +23,7 @@ Navegador ──► web + API Gateway (nginx) ──► clientes-api (FastAPI) �
 
 Puntos a decir:
 
-- Son **3 contenedores separados**; cada uno hace una sola cosa.
+- Cuatro contenedores alojan la web, la API, PostgreSQL y Redis. La [guía de Redis](redis.md) explica cómo mostrar el origen de una respuesta en el panel.
 - La web **nunca toca la base de datos**; solo habla con la API.
 - El **API Gateway** (nginx) es la única puerta de entrada: la página pide `/api/...` y el gateway lo reenvía al microservicio.
 - Si una pieza se cae, las otras siguen vivas. Eso lo vamos a demostrar.
@@ -84,7 +84,7 @@ Sigue [`demo-falla.md`](demo-falla.md). Resumen:
 
 > "La web no guarda datos; le pide todo al microservicio. Al detenerlo, el gateway intenta reenviar la petición, no encuentra a nadie y responde **502 Bad Gateway**. La web lee ese código y avisa. Lo importante: la base de datos y la web **no se cayeron**. Como cada pieza está en su contenedor, la falla queda aislada. Y para recuperar basta levantar ese contenedor."
 
-Si el profesor pide otra falla: `docker stop db`. Ahora responde **503**: el microservicio está vivo y avisa que no llega a su base de datos.
+Si el profesor pide otra falla, ejecuta `docker stop db` y activa **Consultar sin caché**. El microservicio sigue activo y responde **503** porque no puede llegar a PostgreSQL.
 
 | Código | Quién lo da | Significa |
 |---|---|---|
@@ -108,7 +108,7 @@ Porque es un servicio independiente: corre solo en su contenedor, tiene una resp
 Sí, para este prototipo. El patrón (servicio aislado, gateway y base propia) está completo. Si se quisiera ampliar, se agregaría otro servicio, por ejemplo de productos o de inventario, detrás del mismo gateway.
 
 **¿Qué pasa si se cae la base de datos?**
-El microservicio sigue vivo y responde 503 con un mensaje claro. Al volver la base, funciona sin reiniciar el servicio, porque abre una conexión por cada petición.
+El microservicio sigue vivo. Puede servir resultados vigentes de Redis. Si necesita leer PostgreSQL, responde 503 con un mensaje claro. Al volver la base, puede abrir una nueva conexión al recibir otra consulta.
 
 **¿Cómo se podría evitar que una caída deje sin servicio?**
 Con varias copias (réplicas) del microservicio detrás del gateway: si una cae, las otras atienden. Con Docker Compose se haría con `--scale clientes-api=2`, quitando antes el nombre y el puerto fijos de ese servicio (no está implementado en el prototipo; es una mejora futura).

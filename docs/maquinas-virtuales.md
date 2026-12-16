@@ -159,6 +159,8 @@ Debe decir `TcpTestSucceeded : True`.
 
 Ahora la falla es más real: cada pieza vive en **otro computador**.
 
+Redis corre junto a la API. Activa **Consultar sin caché** antes de comprobar el **503** por una caída de PostgreSQL.
+
 | Qué haces | Qué ve la web | Por qué |
 |---|---|---|
 | En la VM `api`: `docker stop clientes-api` | Indicador **rojo**, error **502** (al instante) | El gateway sigue vivo en tu PC, pero la máquina `api` ya no atiende en el puerto 8000. |

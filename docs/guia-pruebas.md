@@ -30,7 +30,7 @@ docker compose ps
 
 | # | Qué comprobar | Debe pasar |
 |---|---|---|
-| P0.1 | Los 3 contenedores | `db`, `clientes-api` y `web` aparecen *Up*. Pasados unos segundos, `db` y `clientes-api` dicen *healthy*. |
+| P0.1 | Los 4 contenedores | `db`, `clientes-api`, `web` y `redis` aparecen *Up*. Pasados unos segundos, `db`, `clientes-api` y `redis` dicen *healthy*. |
 | P0.2 | Abrir http://localhost:8080 | Se ve el panel principal con 5 tarjetas. |
 | P0.3 | Indicador de arriba a la derecha | Verde: **"Todos los servicios activos"**. |
 | P0.4 | Diagrama abajo a la izquierda | Los 3 nodos (Web + Gateway, clientes-api, PostgreSQL) con luz verde. |
@@ -122,7 +122,7 @@ docker stop db
 |---|---|---|
 | P7.1 | A los 3 a 5 segundos | Indicador **naranja**: "Base de datos caída". |
 | P7.2 | Diagrama | `clientes-api` sigue **verde**; PostgreSQL en **rojo**. |
-| P7.3 | Clic en cualquier consulta | Recuadro **naranja** "El microservicio no puede llegar a la base de datos", respuesta **503**. |
+| P7.3 | Activa **Consultar sin caché** en cualquier consulta | Recuadro **naranja** "El microservicio no puede llegar a la base de datos", respuesta **503**. |
 
 ```powershell
 docker start db

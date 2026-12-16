@@ -19,6 +19,7 @@ flowchart LR
     U[Navegador] -->|http://localhost:8080| W[web<br/>HTML + JS<br/>API Gateway nginx]
     W -->|/api/*| A[clientes-api<br/>FastAPI · Python]
     A -->|SQL| D[(db<br/>PostgreSQL<br/>Northwind + Pagos)]
+    A -->|Caché| R[(redis<br/>Redis)]
 ```
 
 Cada pieza corre en su **propio contenedor Docker**:
@@ -28,6 +29,7 @@ Cada pieza corre en su **propio contenedor Docker**:
 | `web` | Sirve la página y hace de API Gateway: reenvía `/api/*` al microservicio. | http://localhost:8080 |
 | `clientes-api` | El microservicio. Expone los 5 endpoints. | http://localhost:8000/docs |
 | `db` | PostgreSQL con Northwind (versión reducida) y la tabla `pagos`. | `localhost:5433` (usuario y clave: `postgres`) |
+| `redis` | Guarda temporalmente los resultados de las cinco consultas. | Red interna de Docker |
 
 ## Los 5 endpoints
 
@@ -40,6 +42,8 @@ Cada pieza corre en su **propio contenedor Docker**:
 | 5 | `GET /creditos/pendientes` | Clientes con deuda, ordenados de mayor a menor |
 | – | `GET /health` | Estado del servicio y de la base (lo usa el indicador de la web) |
 | – | `GET /sql` | Los SELECT que ejecuta cada consulta (la web los muestra en **"Ver el SELECT"**) |
+
+Las respuestas de las cinco consultas muestran si los datos salieron de Redis o PostgreSQL. La [guía de Redis](docs/redis.md) explica la implementación y cómo demostrarla en el panel.
 
 El SQL de cada consulta está en [`sql/consultas.sql`](sql/consultas.sql) para probarlo directo en la base. Para **mostrar las tablas** (clientes, facturas, pagos y créditos) en una exposición:
 
@@ -64,7 +68,7 @@ Abre http://localhost:8080. El indicador de arriba a la derecha debe estar en ve
 Comandos útiles:
 
 ```powershell
-docker compose ps                 # ver el estado de los 3 contenedores
+docker compose ps                 # ver el estado de los 4 contenedores
 docker compose logs -f clientes-api   # ver el log del microservicio
 docker compose down               # apagar todo
 docker compose down -v            # apagar todo y borrar la base (se recrea al subir)
@@ -87,7 +91,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-**Prueba de la demo completa sobre Docker** (consultas, falla 502, falla 503 y recuperación). Con todo levantado, en Git Bash:
+**Prueba de la demo completa sobre Docker** (consultas, Redis, fallas y recuperación). Con todo levantado, en Git Bash:
 
 ```bash
 bash scripts/smoke-test.sh
@@ -134,7 +138,7 @@ Los datos de prueba incluyen facturas pagadas completas, con abonos parciales y 
 
 ```
 grupo5-microservicio-creditos/
-├── docker-compose.yml     # levanta los 3 contenedores
+├── docker-compose.yml     # levanta la web, la API, PostgreSQL y Redis
 ├── db/                    # se ejecuta al crear la base
 │   ├── 01_northwind.sql   # tablas y datos de Northwind (reducido)
 │   └── 02_pagos.sql       # tabla Pagos + datos de prueba

@@ -93,7 +93,7 @@ docker stop db
 ```
 
 - Indicador **naranja: "Base de datos caída"**; en el diagrama, el nodo `clientes-api` sigue verde y `PostgreSQL` aparece en rojo.
-- Las consultas responden **503** (recuadro naranja "El microservicio no puede llegar a la base de datos"): el microservicio está vivo y contesta, pero no llega a PostgreSQL.
+- Activa **Consultar sin caché** para ver el **503** (recuadro naranja "El microservicio no puede llegar a la base de datos"). La casilla fuerza una consulta a PostgreSQL aunque hubiera un resultado vigente en Redis.
 
 La diferencia con la falla anterior: aquí el microservicio sí responde y avisa que su dependencia falló. Antes, el microservicio ni siquiera contestaba.
 
