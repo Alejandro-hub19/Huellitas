@@ -9,12 +9,19 @@
 name: grupo5-vm-api
 
 services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+
   clientes-api:
     build: ../api
     container_name: clientes-api
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://postgres:postgres@${DB_HOST:-192.168.56.11}:5432/northwind
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "${CACHE_TTL_SECONDS:-30}"
     ports:
       - "8000:8000"
     healthcheck:

@@ -5,19 +5,39 @@ Expone 5 endpoints, uno por cada SELECT sobre la base Northwind
 más la tabla extra `pagos`.
 """
 
+import json
 import os
 import textwrap
+from collections.abc import Callable
 from contextlib import contextmanager
+from typing import Annotated
 
 import psycopg
+import redis
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/northwind"
 )
+REDIS_URL = os.getenv("REDIS_URL")
+CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "30"))
+cache = (
+    redis.Redis.from_url(
+        REDIS_URL,
+        socket_connect_timeout=0.25,
+        socket_timeout=0.25,
+        retry=Retry(NoBackoff(), 0),
+    )
+    if REDIS_URL and CACHE_TTL_SECONDS > 0
+    else None
+)
+SinCache = Annotated[bool, Header(alias="X-Sin-Cache")]
 
 app = FastAPI(
     title="Microservicio de Clientes y Créditos",
@@ -30,7 +50,35 @@ app.add_middleware(
     allow_origins=["*"],
     allow_methods=["GET"],
     allow_headers=["*"],
+    expose_headers=["X-Cache"],
 )
+
+
+def consultar_con_cache(
+    response: Response, sin_cache: bool, consulta: str, cargar: Callable[[], object]
+) -> object:
+    """Usa Redis cuando está disponible y conserva PostgreSQL como fuente de datos."""
+    response.headers["X-Cache"] = "BYPASS"
+    if cache is None or sin_cache:
+        return cargar()
+
+    clave = f"huellitas:v1:{consulta}"
+    try:
+        guardado = cache.get(clave)
+        if guardado is not None:
+            resultado = json.loads(guardado)
+            response.headers["X-Cache"] = "HIT"
+            return resultado
+    except (redis.RedisError, ValueError):
+        return cargar()
+
+    resultado = cargar()
+    try:
+        cache.set(clave, json.dumps(jsonable_encoder(resultado)), ex=CACHE_TTL_SECONDS)
+    except redis.RedisError:
+        return resultado
+    response.headers["X-Cache"] = "MISS"
+    return resultado
 
 
 # ---------------------------------------------------------------------
@@ -219,7 +267,11 @@ def health():
 # 1) Lista de clientes con país y ciudad
 # ---------------------------------------------------------------------
 @app.get("/clientes", tags=["Consultas"])
-def listar_clientes():
+def listar_clientes(response: Response, sin_cache: SinCache = False):
+    return consultar_con_cache(response, sin_cache, "clientes", cargar_clientes)
+
+
+def cargar_clientes():
     with get_cursor() as cur:
         cur.execute(SQL_CLIENTES)
         return cur.fetchall()
@@ -229,8 +281,14 @@ def listar_clientes():
 # 2) Facturas de un cliente con su total
 # ---------------------------------------------------------------------
 @app.get("/clientes/{cliente_id}/facturas", tags=["Consultas"])
-def facturas_de_cliente(cliente_id: str):
+def facturas_de_cliente(cliente_id: str, response: Response, sin_cache: SinCache = False):
     cliente_id = cliente_id.upper()
+    return consultar_con_cache(
+        response, sin_cache, f"facturas:{cliente_id}", lambda: cargar_facturas(cliente_id)
+    )
+
+
+def cargar_facturas(cliente_id: str):
     with get_cursor() as cur:
         cur.execute(SQL_EXISTE_CLIENTE, (cliente_id,))
         cliente = cur.fetchone()
@@ -249,7 +307,13 @@ def facturas_de_cliente(cliente_id: str):
 # 3) Detalle de una factura: productos, cantidades y precios
 # ---------------------------------------------------------------------
 @app.get("/facturas/{factura_id}", tags=["Consultas"])
-def detalle_factura(factura_id: int):
+def detalle_factura(factura_id: int, response: Response, sin_cache: SinCache = False):
+    return consultar_con_cache(
+        response, sin_cache, f"detalle:{factura_id}", lambda: cargar_detalle(factura_id)
+    )
+
+
+def cargar_detalle(factura_id: int):
     with get_cursor() as cur:
         cur.execute(SQL_CABECERA_FACTURA, (factura_id,))
         cabecera = cur.fetchone()
@@ -272,7 +336,13 @@ def detalle_factura(factura_id: int):
 # 4) Pagos o abonos de una factura y su saldo
 # ---------------------------------------------------------------------
 @app.get("/facturas/{factura_id}/pagos", tags=["Consultas"])
-def pagos_de_factura(factura_id: int):
+def pagos_de_factura(factura_id: int, response: Response, sin_cache: SinCache = False):
+    return consultar_con_cache(
+        response, sin_cache, f"pagos:{factura_id}", lambda: cargar_pagos(factura_id)
+    )
+
+
+def cargar_pagos(factura_id: int):
     with get_cursor() as cur:
         cur.execute(SQL_TOTAL_FACTURA, (factura_id,))
         total = cur.fetchone()["total"]
@@ -295,7 +365,11 @@ def pagos_de_factura(factura_id: int):
 # 5) Clientes con deuda, ordenados de mayor a menor
 # ---------------------------------------------------------------------
 @app.get("/creditos/pendientes", tags=["Consultas"])
-def creditos_pendientes():
+def creditos_pendientes(response: Response, sin_cache: SinCache = False):
+    return consultar_con_cache(response, sin_cache, "pendientes", cargar_creditos)
+
+
+def cargar_creditos():
     with get_cursor() as cur:
         cur.execute(SQL_CREDITOS)
         return cur.fetchall()

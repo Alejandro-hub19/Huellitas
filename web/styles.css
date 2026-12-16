@@ -152,7 +152,7 @@ button { font: inherit; }
 }
 .btn-secundario:hover { background: #f5f7fb; }
 
-.meta { display: flex; align-items: center; gap: .8rem; font-size: .82rem; color: var(--texto-3); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; font-size: .82rem; color: var(--texto-3); }
 .meta code { padding: .3rem .6rem; border-radius: 7px; background: #e8edf5; color: #334155; }
 
 /* KPIs */

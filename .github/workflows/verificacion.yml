@@ -2,7 +2,7 @@ name: Verificación
 
 # Cada vez que alguien sube cambios se comprueba que:
 #  - las pruebas de la API pasan
-#  - los 3 contenedores levantan con docker compose
+#  - los 4 contenedores levantan con docker compose
 #  - la demo de la falla (502 / 503 y recuperación) funciona
 on:
   push:
@@ -47,9 +47,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Levantar los 3 contenedores
+      - name: Levantar los 4 contenedores
         run: docker compose up -d --build
-      - name: Demo completa (consultas, falla 502, falla 503 y recuperación)
+      - name: Demo completa (consultas, Redis, fallas y recuperación)
         run: bash scripts/smoke-test.sh
       - name: Estado de los contenedores
         if: always()

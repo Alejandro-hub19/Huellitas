@@ -9,12 +9,14 @@
 set -u
 WEB="${WEB:-http://localhost:8080}"
 fallos=0
+sin_cache=false
 
 ok()   { echo "  OK    $1"; }
 mal()  { echo "  FALLA $1"; fallos=$((fallos + 1)); }
 
 # Código HTTP de una URL
-codigo() { curl -s -o /dev/null -w '%{http_code}' --max-time 8 "$1"; }
+http() { curl -s --max-time 8 -H "X-Sin-Cache: $sin_cache" "$@"; }
+codigo() { http -o /dev/null -w '%{http_code}' "$1"; }
 
 # Espera hasta que una URL devuelva el código esperado
 esperar() {
@@ -33,10 +35,23 @@ verificar() {
   c=$(codigo "$url")
   if [ "$c" != "$esperado" ]; then mal "$nombre (esperaba $esperado, devolvió $c)"; return; fi
   if [ -n "$texto" ]; then
-    cuerpo=$(curl -s --max-time 8 "$url")
+    cuerpo=$(http "$url")
     case "$cuerpo" in *"$texto"*) ;; *) mal "$nombre (no contiene \"$texto\")"; return ;; esac
   fi
   ok "$nombre"
+}
+
+verificar_cache() {
+  local nombre="$1" esperado="$2" headers
+  headers=$(http -f -D - -o /dev/null "$WEB/api/creditos/pendientes") || {
+    mal "$nombre (la consulta falló)"
+    return
+  }
+  if printf '%s\n' "$headers" | tr -d '\r' | grep -qi "^x-cache: $esperado$"; then
+    ok "$nombre"
+  else
+    mal "$nombre (esperaba X-Cache: $esperado)"
+  fi
 }
 
 echo "== 0. Esperando a que el sistema arranque"
@@ -52,6 +67,23 @@ verificar "5. /creditos/pendientes"         "$WEB/api/creditos/pendientes"      
 verificar "cliente inexistente -> 404"      "$WEB/api/clientes/XXXXX/facturas"   404
 verificar "salud: base de datos ok"         "$WEB/api/health"                    200 '"base_datos":"ok"'
 
+echo "== Redis: origen de los datos y respaldo en PostgreSQL"
+if docker compose exec -T redis redis-cli DEL huellitas:v1:pendientes >/dev/null; then
+  verificar_cache "primera consulta desde PostgreSQL" MISS
+  verificar_cache "segunda consulta desde Redis" HIT
+  sin_cache=true
+  verificar_cache "consulta forzada a PostgreSQL" BYPASS
+  sin_cache=false
+  if docker compose stop redis >/dev/null; then
+    verificar_cache "con Redis detenido, responde PostgreSQL" BYPASS
+    docker compose start redis >/dev/null || mal "no se pudo reiniciar Redis"
+  else
+    mal "no se pudo detener Redis"
+  fi
+else
+  mal "no se pudo preparar la consulta de Redis"
+fi
+
 echo "== 2. Se detiene el microservicio (clientes-api)"
 docker stop clientes-api > /dev/null
 if esperar "$WEB/api/clientes" 502 10; then ok "el gateway responde 502"; else mal "el gateway no respondió 502"; fi
@@ -65,6 +97,7 @@ if esperar "$WEB/api/clientes" 200 30; then ok "las consultas vuelven a funciona
 
 echo "== 4. Se detiene la base de datos"
 docker stop db > /dev/null
+sin_cache=true
 if esperar "$WEB/api/clientes" 503 15; then ok "el microservicio responde 503"; else mal "no respondió 503"; fi
 verificar "mensaje del microservicio"       "$WEB/api/clientes"                  503 "base_datos_no_disponible"
 verificar "salud: base de datos caída"      "$WEB/api/health"                    200 '"base_datos":"caida"'
@@ -72,6 +105,7 @@ verificar "salud: base de datos caída"      "$WEB/api/health"                  
 echo "== 5. Se recupera la base de datos"
 docker start db > /dev/null
 if esperar "$WEB/api/clientes" 200 30; then ok "todo vuelve a funcionar"; else mal "no se recuperó"; fi
+sin_cache=false
 verificar "los datos siguen intactos"       "$WEB/api/creditos/pendientes"       200 "Ernst Handel"
 
 echo

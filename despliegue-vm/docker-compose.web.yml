@@ -1,7 +1,9 @@
 services:
   web:
-    build: ./web
+    build: ../web
     container_name: web
     restart: unless-stopped
+    environment:
+      CLIENTES_API_URL: "http://${API_HOST:-192.168.56.12}:8000"
     ports:
       - "8080:80"

@@ -1,10 +1,20 @@
 # Grupo 5: Clientes y Créditos
-# Tres contenedores, uno por pieza:
+# Cuatro contenedores:
 #   web           -> página + API Gateway (nginx)      http://localhost:8080
 #   clientes-api  -> microservicio FastAPI             http://localhost:8000/docs
 #   db            -> PostgreSQL con Northwind + Pagos  localhost:5433
+#   redis         -> caché interna de las consultas
 
 services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
   db:
     image: postgres:16-alpine
     container_name: db
@@ -28,6 +38,8 @@ services:
     container_name: clientes-api
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/northwind
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: "${CACHE_TTL_SECONDS:-30}"
     ports:
       - "8000:8000"
     depends_on:

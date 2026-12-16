@@ -10,5 +10,5 @@ services:
     ports:
       - "192.168.56.13:5432:5432"
     volumes:
-      - ./db:/docker-entrypoint-initdb.d:ro
-      - ./sql:/sql:ro
+      - ../db:/docker-entrypoint-initdb.d:ro
+      - ../sql:/sql:ro

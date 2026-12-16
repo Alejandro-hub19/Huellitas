@@ -261,8 +261,7 @@ function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio 
 }
 
 // ---------------------------------------------------------------------
-// "Ver el SELECT": muestra el SQL exacto que ejecutó la consulta
-// (la API lo entrega en /sql; es el mismo que usa para consultar la base)
+// Muestra el SQL que usa la API cuando consulta PostgreSQL.
 // ---------------------------------------------------------------------
 let sqlCache = null;
 let sqlAbierto = false; // si se abre una vez, queda abierto en las demás consultas
@@ -294,7 +293,7 @@ function conValores(sql, valor) {
   return sql.replace(/%s/g, valor);
 }
 
-async function mostrarSql(clave, p, numero) {
+async function mostrarSql(clave, p, numero, cache) {
   const datos = await obtenerSql();
   if (!datos || !datos[clave] || numero !== numeroConsulta) return;
 
@@ -316,8 +315,8 @@ async function mostrarSql(clave, p, numero) {
 
   $("resultado").insertAdjacentHTML("beforeend", `
     <details class="tarjeta sql-card" ${sqlAbierto ? "open" : ""}>
-      <summary>${icono("base")} Ver el SELECT que se ejecutó</summary>
-      <p class="sql-nota">Es el mismo SQL que usa la API para consultar PostgreSQL${param ? ` (con el valor <code>${esc(param)}</code> que escribiste)` : ""}.</p>
+      <summary>${icono("base")} ${cache === "HIT" ? "Ver el SELECT de esta consulta" : "Ver el SELECT que se ejecutó"}</summary>
+      <p class="sql-nota">${cache === "HIT" ? "Esta respuesta vino de Redis. La API usa este SQL al consultar PostgreSQL." : "La API consultó PostgreSQL con este SQL."}${param ? ` Valor de la consulta: <code>${esc(param)}</code>.` : ""}</p>
       ${pasos.join("")}
     </details>`);
 
@@ -462,15 +461,19 @@ async function consultar() {
   $("meta").hidden = false;
   $("endpoint").textContent = `GET ${ruta}`;
   $("tiempo").textContent = "consultando…";
+  $("origen-datos").textContent = "";
   $("error").hidden = true;
   $("resumen").hidden = true;
   cargando();
 
   const t0 = performance.now();
-  let status = 0, cuerpo = null;
+  const sinCache = $("sin-cache").checked;
+  const headers = sinCache ? { "X-Sin-Cache": "true" } : {};
+  let status = 0, cuerpo = null, cache = null;
   try {
-    const r = await fetch(API + ruta, { cache: "no-store" });
+    const r = await fetch(API + ruta, { cache: "no-store", headers });
     status = r.status;
+    cache = r.headers.get("X-Cache");
     cuerpo = await r.json().catch(() => null);
   } catch {
     status = 0;
@@ -479,8 +482,13 @@ async function consultar() {
   $("tiempo").textContent = `respondió en ${Math.round(performance.now() - t0)} ms`;
 
   if (status === 200) {
+    $("origen-datos").textContent = {
+      HIT: "Origen: Redis",
+      MISS: "Origen: PostgreSQL (guardado en Redis)",
+      BYPASS: "Origen: PostgreSQL (sin caché)",
+    }[cache] ?? "";
     c.mostrar(cuerpo);
-    mostrarSql(clave, p, mia);
+    mostrarSql(clave, p, mia, cache);
   } else {
     $("resultado").innerHTML = "";
     mostrarError(status, cuerpo, ruta);
@@ -552,6 +560,7 @@ pintarMenu();
 inicio();
 $("ir-inicio").addEventListener("click", (e) => { e.preventDefault(); inicio(); });
 $("consultar").addEventListener("click", consultar);
+$("sin-cache").addEventListener("change", consultar);
 ["cliente", "factura"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") consultar(); }));
 
