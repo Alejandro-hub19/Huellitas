@@ -346,6 +346,246 @@ tr.clic td:last-child::after { content: "›"; margin-left: .6rem; color: var(--
 footer { margin-top: auto; padding-top: 1.5rem; font-size: .8rem; color: var(--texto-3); }
 footer a { color: var(--marca); }
 
+/* =====================================================================
+   Pulido visual (capa final: refina lo anterior sin cambiar la estructura)
+   ===================================================================== */
+:root {
+  --radio: 14px;
+  --sombra: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px rgba(30, 58, 138, .07);
+  --sombra-alta: 0 2px 4px rgba(15, 23, 42, .05), 0 16px 36px rgba(30, 58, 138, .12);
+  --anillo: 0 0 0 3px rgba(37, 99, 235, .28);
+}
+
+body {
+  background:
+    radial-gradient(900px 420px at 92% -8%, #dfe9ff 0%, rgba(223, 233, 255, 0) 70%),
+    radial-gradient(700px 360px at 30% 110%, #ece8ff 0%, rgba(236, 232, 255, 0) 70%),
+    var(--fondo);
+  background-attachment: fixed;
+}
+::selection { background: #bcd3ff; color: #0b1730; }
+:focus-visible { outline: none; box-shadow: var(--anillo); }
+input:focus-visible { box-shadow: var(--anillo); }
+
+/* Menú lateral */
+.sidebar {
+  background:
+    radial-gradient(360px 240px at 0% 0%, rgba(99, 102, 241, .38), rgba(99, 102, 241, 0) 70%),
+    radial-gradient(320px 260px at 100% 100%, rgba(37, 99, 235, .22), rgba(37, 99, 235, 0) 70%),
+    linear-gradient(180deg, var(--lateral) 0%, var(--lateral-2) 100%);
+  scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent;
+}
+.marca .logo { box-shadow: 0 8px 22px rgba(99, 102, 241, .5), inset 0 1px 0 rgba(255, 255, 255, .35); }
+#menu button { transition: background .18s, color .18s, transform .18s; }
+#menu button:hover { transform: translateX(3px); }
+#menu button.activo {
+  background: linear-gradient(90deg, rgba(59, 130, 246, .32), rgba(59, 130, 246, .08));
+  box-shadow: inset 3px 0 0 #60a5fa, 0 6px 16px rgba(0, 0, 0, .18);
+}
+#menu button.activo .num { background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 4px 12px rgba(59, 130, 246, .45); }
+.nodo { backdrop-filter: blur(2px); }
+
+/* Encabezado */
+.barra { padding-bottom: .4rem; }
+.miga {
+  display: inline-block; padding: .22rem .65rem; border-radius: 999px;
+  background: var(--marca-suave); border: 1px solid #d6e3ff;
+}
+.barra h1 {
+  margin: .5rem 0 .35rem; font-size: 2.05rem; font-weight: 800; letter-spacing: -.03em;
+  background: linear-gradient(120deg, #0b1730 30%, #2b4bb8 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.descripcion { font-size: 1.02rem; }
+.estado { padding: .55rem 1.05rem; box-shadow: var(--sombra); }
+.estado-caido { box-shadow: 0 6px 20px rgba(220, 38, 38, .18); }
+
+/* Tarjetas y botones */
+.tarjeta { transition: box-shadow .2s, transform .2s, border-color .2s; }
+.btn-primario { background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 6px 16px rgba(37, 99, 235, .32); }
+.btn-primario:hover { background: linear-gradient(135deg, #2f74ee, #1d4ed8); box-shadow: 0 8px 20px rgba(37, 99, 235, .4); }
+.btn-secundario { transition: background .15s, border-color .15s, box-shadow .15s; }
+.btn-secundario:hover { border-color: #cdd8ea; box-shadow: 0 2px 8px rgba(15, 23, 42, .06); }
+
+/* Inicio: tarjetas numeradas con color propio */
+.inicio-grid { counter-reset: paso; }
+.acceso { position: relative; overflow: hidden; counter-increment: paso; --tono: #2563eb; --tono-suave: #eff4ff; }
+.acceso::after {
+  content: counter(paso, decimal-leading-zero);
+  position: absolute; top: .8rem; right: 1rem;
+  font-size: 1.9rem; font-weight: 800; letter-spacing: -.04em; color: #e9eef8;
+}
+.acceso::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--tono); opacity: .85;
+}
+.acceso .ico-grande { background: var(--tono-suave); color: var(--tono); }
+.acceso:hover { border-color: var(--tono); box-shadow: var(--sombra-alta); }
+.inicio-grid .acceso:nth-child(2) { --tono: #7c3aed; --tono-suave: #f3edff; }
+.inicio-grid .acceso:nth-child(3) { --tono: #0891b2; --tono-suave: #e6f7fb; }
+.inicio-grid .acceso:nth-child(4) { --tono: #059669; --tono-suave: #e6f7f0; }
+.inicio-grid .acceso:nth-child(5) { --tono: #e11d48; --tono-suave: #ffeef2; }
+
+/* Indicadores */
+.kpi { transition: transform .2s, box-shadow .2s; }
+.kpi:hover { transform: translateY(-2px); box-shadow: var(--sombra-alta); }
+.kpi .etiqueta { text-transform: uppercase; letter-spacing: .05em; font-size: .72rem; }
+.kpi .valor { font-size: 1.65rem; font-weight: 800; }
+.kpi-cobro { box-shadow: 0 14px 34px rgba(11, 23, 48, .32); }
+.kpi-cobro .etiqueta { color: #bfcfec; }
+
+/* Tablas */
+.tabla-card { box-shadow: var(--sombra); }
+.tabla-cab { background: linear-gradient(180deg, #fff, #fbfcfe); }
+th { position: sticky; top: 0; z-index: 1; }
+tbody tr:nth-child(even) td { background: #fbfcfe; }
+tbody tr:hover td { background: #eef4ff; }
+tr.clic { transition: transform .12s; }
+tr.clic:hover td:last-child::after { color: var(--marca); }
+.chip { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .06); }
+
+/* Error: acento lateral */
+.error-card { position: relative; overflow: hidden; box-shadow: 0 10px 28px rgba(220, 38, 38, .1); }
+.error-card::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--error); }
+.error-card.bd::before { background: var(--alerta); }
+.error-card.bd { box-shadow: 0 10px 28px rgba(217, 119, 6, .1); }
+
+/* Bloque SQL */
+.sql-paso pre { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 8px 20px rgba(11, 23, 48, .2); }
+
+/* Entrada suave de resultados */
+@keyframes aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+#resultado > *, #resumen > *, #error > *, #panel-sql > * { animation: aparece .35s ease both; }
+#resumen > *:nth-child(2) { animation-delay: .05s; }
+#resumen > *:nth-child(3) { animation-delay: .1s; }
+#resumen > *:nth-child(4) { animation-delay: .15s; }
+.inicio-grid > * { animation: aparece .4s ease both; }
+.inicio-grid > *:nth-child(2) { animation-delay: .05s; }
+.inicio-grid > *:nth-child(3) { animation-delay: .1s; }
+.inicio-grid > *:nth-child(4) { animation-delay: .15s; }
+.inicio-grid > *:nth-child(5) { animation-delay: .2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* =====================================================================
+   Identidad propia · "Libro de créditos"
+   Verde azulado + ámbar, títulos serif, tablas de libro contable y
+   estados como sellos. Sustituye al azul genérico de la capa anterior.
+   ===================================================================== */
+:root {
+  --marca: #0f766e;
+  --marca-suave: #e6f6f3;
+  --lateral: #062a2e;
+  --lateral-2: #0b3d42;
+  --ambar: #f59e0b;
+  --ambar-claro: #fcd34d;
+  --anillo: 0 0 0 3px rgba(15, 118, 110, .32);
+  --sombra: 0 1px 2px rgba(6, 42, 46, .05), 0 8px 24px rgba(6, 42, 46, .08);
+  --sombra-alta: 0 2px 4px rgba(6, 42, 46, .06), 0 16px 36px rgba(6, 42, 46, .15);
+  --serif: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+}
+
+body {
+  background:
+    radial-gradient(rgba(6, 42, 46, .07) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    radial-gradient(900px 420px at 92% -8%, #d3efe9 0%, rgba(211, 239, 233, 0) 70%),
+    radial-gradient(700px 360px at 25% 110%, #fdf0d2 0%, rgba(253, 240, 210, 0) 70%),
+    #f4f7f6;
+  background-attachment: fixed;
+}
+::selection { background: #fcd34d; color: #062a2e; }
+
+/* Menú lateral */
+.sidebar {
+  background:
+    radial-gradient(340px 240px at 0% 0%, rgba(245, 158, 11, .28), rgba(245, 158, 11, 0) 70%),
+    radial-gradient(320px 280px at 100% 100%, rgba(20, 184, 166, .26), rgba(20, 184, 166, 0) 70%),
+    linear-gradient(180deg, var(--lateral) 0%, var(--lateral-2) 100%);
+}
+.marca .logo {
+  background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #3b2300;
+  font-family: var(--serif); font-weight: 700; font-size: 1.05rem; letter-spacing: -.02em;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, .45), inset 0 1px 0 rgba(255, 255, 255, .55);
+}
+.marca small, .seccion, .arq-nota { color: #6fa8a3; }
+#menu .num { color: #7fe0d0; background: rgba(255, 255, 255, .07); }
+#menu .txt small, .nodo-txt small { color: #78aaa5; }
+#menu button.activo {
+  background: linear-gradient(90deg, rgba(45, 212, 191, .26), rgba(45, 212, 191, .05));
+  box-shadow: inset 3px 0 0 var(--ambar-claro), 0 6px 16px rgba(0, 0, 0, .2);
+}
+#menu button.activo .num { background: linear-gradient(135deg, #fcd34d, #f59e0b); color: #3b2300; box-shadow: 0 4px 12px rgba(245, 158, 11, .45); }
+.nodo .ico { color: #7fe0d0; }
+.dependencia .nodo-txt small { color: #9cc7c2; }
+.enlace, .dependencias::before, .dependencias::after { background: #2f6b69; }
+
+/* Encabezado */
+.miga { background: var(--marca-suave); border-color: #bfe6df; color: var(--marca); }
+.barra h1 {
+  font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; font-size: 2.2rem;
+  background: linear-gradient(120deg, #062a2e 35%, #0f766e 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.barra h1::after {
+  content: ""; display: block; width: 56px; height: 4px; margin-top: .45rem; border-radius: 4px;
+  background: linear-gradient(90deg, var(--ambar), var(--ambar-claro));
+}
+.barra-acciones button[aria-expanded="true"] { color: #0b5c56; background: var(--marca-suave); }
+
+/* Botones y campos */
+.btn-primario { background: linear-gradient(135deg, #14b8a6, #0f766e); box-shadow: 0 6px 16px rgba(15, 118, 110, .34); }
+.btn-primario:hover { background: linear-gradient(135deg, #10a898, #0b5c56); box-shadow: 0 8px 20px rgba(15, 118, 110, .42); }
+input:focus { border-color: var(--marca); box-shadow: 0 0 0 4px rgba(15, 118, 110, .14); }
+.meta-acciones input { accent-color: var(--marca); }
+.origen-datos:not(:empty) { background: #dff3ef; color: #0b5c56; }
+.meta code { background: #e3eeec; color: #234; }
+
+/* Inicio */
+.acceso { --tono: #0f766e; --tono-suave: #e6f6f3; }
+.acceso::after { font-family: var(--serif); font-weight: 700; color: #e6efed; }
+.inicio-grid .acceso:nth-child(2) { --tono: #d97706; --tono-suave: #fff3de; }
+.inicio-grid .acceso:nth-child(3) { --tono: #0369a1; --tono-suave: #e4f2fb; }
+.inicio-grid .acceso:nth-child(4) { --tono: #15803d; --tono-suave: #e5f6ea; }
+.inicio-grid .acceso:nth-child(5) { --tono: #be123c; --tono-suave: #ffebf0; }
+
+/* Indicadores */
+.kpi.acento { border-top-color: var(--marca); }
+.kpi-cobro { background: linear-gradient(130deg, #062a2e, #0f5f5a); box-shadow: 0 14px 34px rgba(6, 42, 46, .35); }
+.kpi-cobro .etiqueta { color: #a7d8d2; }
+.kpi-cobro .valor { color: var(--ambar-claro); font-weight: 800; }
+.credito-saldo { color: #0b3d42; }
+.credito-facturas, .credito-detalle summary { color: #0b5c56; }
+
+/* Tablas: estilo libro contable */
+.tabla-cab { background: linear-gradient(180deg, #fff, #f9fcfb); }
+th { background: #f1f7f6; color: #4c6b69; border-bottom: 3px double #b8d4cf; }
+td { border-bottom: 1px dotted #cfe0dd; }
+tbody tr:nth-child(even) td { background: #fafdfc; }
+tbody tr:hover td { background: #ebf8f5; }
+tr.clic:hover td:last-child::after { color: var(--marca); }
+.pie-tabla { background: #f6faf9; }
+.pie-tabla a, footer a { color: var(--marca); }
+.mono { color: #234; }
+.barra-progreso .relleno { background: linear-gradient(90deg, #2dd4bf, #0f766e); }
+
+/* Estados como sellos */
+.chip {
+  padding: .18rem .6rem; border: 1.5px solid currentColor; background: transparent;
+  font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  transform: rotate(-2deg); box-shadow: none;
+}
+.chip.ok { color: #15803d; background: rgba(34, 197, 94, .08); }
+.chip.pendiente { color: #be123c; background: rgba(225, 29, 72, .07); }
+.chip.id { color: var(--marca); background: var(--marca-suave); transform: none; font-weight: 700; letter-spacing: .02em; text-transform: none; }
+
+/* SQL */
+.sql-card > summary { color: var(--marca); }
+.sql-paso pre { background: #062a2e; color: #d6ebe8; }
+.s-kw { color: var(--ambar-claro); }
+.s-fn { color: #7fe0d0; }
+.s-cad { color: #a7f3a0; }
+
 /* ---------------- Responsive ---------------- */
 @media (max-width: 900px) {
   .app { grid-template-columns: 1fr; }
