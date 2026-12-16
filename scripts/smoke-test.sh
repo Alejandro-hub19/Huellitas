@@ -69,12 +69,14 @@ verificar "salud: base de datos ok"         "$WEB/api/health"                   
 
 echo "== Redis: origen de los datos y respaldo en PostgreSQL"
 if docker compose exec -T redis redis-cli DEL huellitas:v1:pendientes >/dev/null; then
+  verificar "Redis disponible" "$WEB/api/health/redis" 200 '"redis":"ok"'
   verificar_cache "primera consulta desde PostgreSQL" MISS
   verificar_cache "segunda consulta desde Redis" HIT
   sin_cache=true
   verificar_cache "consulta forzada a PostgreSQL" BYPASS
   sin_cache=false
   if docker compose stop redis >/dev/null; then
+    verificar "Redis desconectado" "$WEB/api/health/redis" 200 '"redis":"caido"'
     verificar_cache "con Redis detenido, responde PostgreSQL" BYPASS
     docker compose start redis >/dev/null || mal "no se pudo reiniciar Redis"
   else

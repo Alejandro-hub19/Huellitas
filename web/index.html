@@ -36,11 +36,21 @@
           <span class="nodo-txt"><b>clientes-api</b><small>FastAPI · :8000</small></span>
           <span class="led"></span>
         </div>
-        <div class="enlace" id="enlace-db"></div>
-        <div class="nodo" id="nodo-db">
-          <span class="ico" data-icono="base"></span>
-          <span class="nodo-txt"><b>PostgreSQL</b><small>Northwind + Pagos</small></span>
-          <span class="led"></span>
+        <div class="dependencias">
+          <div class="dependencia">
+            <div class="enlace" id="enlace-db"></div>
+            <div class="nodo" id="nodo-db">
+              <span class="nodo-txt"><b>PostgreSQL</b><small>Northwind + Pagos</small></span>
+              <span class="led" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="dependencia">
+            <div class="enlace" id="enlace-redis"></div>
+            <div class="nodo" id="nodo-redis">
+              <span class="nodo-txt"><b>Redis</b><small id="redis-texto">Comprobando…</small></span>
+              <span class="led" aria-hidden="true"></span>
+            </div>
+          </div>
         </div>
         <p class="arq-nota">Se revisa continuamente</p>
       </div>
@@ -78,8 +88,13 @@
       <div id="meta" class="meta" hidden>
         <code id="endpoint"></code>
         <span id="tiempo"></span>
-        <span id="origen-datos" role="status"></span>
-        <label><input id="sin-cache" type="checkbox"> Consultar sin caché</label>
+        <span id="origen-datos" class="origen-datos" role="status"></span>
+        <div class="meta-acciones">
+          <label><input id="sin-cache" type="checkbox"> Consultar sin caché</label>
+          <button id="repetir-consulta" class="btn-secundario" type="button">
+            <span class="ico" data-icono="recargar"></span> Repetir consulta
+          </button>
+        </div>
       </div>
 
       <div id="error" hidden></div>
@@ -87,7 +102,7 @@
       <div id="resultado"></div>
 
       <footer>
-        Grupo 5 · Web → API Gateway (nginx) → microservicio <code>clientes-api</code> (FastAPI) → PostgreSQL ·
+        Grupo 5 · Clientes y Créditos ·
         <a href="http://localhost:8000/docs" target="_blank" rel="noopener">Documentación de la API</a>
       </footer>
     </div>

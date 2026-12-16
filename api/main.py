@@ -263,6 +263,18 @@ def health():
     return {"servicio": "clientes-api", "estado": "ok", "base_datos": db}
 
 
+@app.get("/health/redis", tags=["Estado"])
+def salud_redis():
+    """Comprueba la caché sin consultar PostgreSQL."""
+    if cache is None:
+        return {"redis": "desactivado"}
+    try:
+        disponible = cache.ping()
+    except redis.RedisError:
+        disponible = False
+    return {"redis": "ok" if disponible else "caido"}
+
+
 # ---------------------------------------------------------------------
 # 1) Lista de clientes con país y ciudad
 # ---------------------------------------------------------------------

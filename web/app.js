@@ -461,7 +461,10 @@ async function consultar() {
   $("meta").hidden = false;
   $("endpoint").textContent = `GET ${ruta}`;
   $("tiempo").textContent = "consultando…";
-  $("origen-datos").textContent = "";
+  const origen = $("origen-datos");
+  origen.textContent = "";
+  delete origen.dataset.cache;
+  $("repetir-consulta").disabled = true;
   $("error").hidden = true;
   $("resumen").hidden = true;
   cargando();
@@ -479,10 +482,12 @@ async function consultar() {
     status = 0;
   }
   if (mia !== numeroConsulta) return; // el usuario ya pidió otra consulta
+  $("repetir-consulta").disabled = false;
   $("tiempo").textContent = `respondió en ${Math.round(performance.now() - t0)} ms`;
 
   if (status === 200) {
-    $("origen-datos").textContent = {
+    origen.dataset.cache = cache ?? "";
+    origen.textContent = {
       HIT: "Origen: Redis",
       MISS: "Origen: PostgreSQL (guardado en Redis)",
       BYPASS: "Origen: PostgreSQL (sin caché)",
@@ -499,14 +504,33 @@ async function consultar() {
 // ---------------------------------------------------------------------
 // Estado del servicio + diagrama de arquitectura en vivo
 // ---------------------------------------------------------------------
-function pintarDiagrama(web, api, db) {
+function pintarDiagrama(web, api, db, redis) {
   const nodo = (id, st) => ($(id).className = `nodo ${st}`);
   const enlace = (id, st) => ($(id).className = `enlace ${st}`);
   nodo("nodo-web", web);
   nodo("nodo-api", api);
   nodo("nodo-db", db);
+  nodo("nodo-redis", redis);
   enlace("enlace-api", web === "ok" && api === "ok" ? "ok" : api === "caido" ? "roto" : "");
   enlace("enlace-db", api === "ok" && db === "ok" ? "ok" : db === "caido" ? "roto" : "");
+  enlace("enlace-redis", api === "ok" && redis === "ok" ? "ok" : redis === "caido" ? "roto" : "");
+  $("redis-texto").textContent = {
+    ok: "Disponible",
+    caido: "Desconectado",
+    desactivado: "Desactivado",
+    desconocido: "Sin confirmar",
+  }[redis];
+}
+
+async function leerEstadoRedis() {
+  try {
+    const r = await fetch(API + "/health/redis", { cache: "no-store", signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      const { redis } = await r.json();
+      if (["ok", "caido", "desactivado"].includes(redis)) return redis;
+    }
+  } catch { /* Si no podemos comprobar Redis, el estado queda sin confirmar. */ }
+  return "desconocido";
 }
 
 // Cada revisión lleva un número. Si una revisión lenta termina después de otra
@@ -516,6 +540,7 @@ let secuenciaEstado = 0;
 
 async function revisarEstado() {
   const mia = ++secuenciaEstado;
+  const estadoRedis = leerEstadoRedis();
   let clase, msg, web = "ok", api, db;
   try {
     const r = await fetch(API + "/health", { cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -530,10 +555,19 @@ async function revisarEstado() {
   } catch {
     clase = "estado-caido"; msg = "Sin conexión"; web = "caido"; api = "desconocido"; db = "desconocido";
   }
+  const redis = api === "ok" ? await estadoRedis : "desconocido";
   if (mia !== secuenciaEstado) return; // ya hay una revisión más nueva
+  if (api === "ok" && db === "ok" && redis !== "ok") {
+    clase = "estado-redis";
+    msg = {
+      caido: "Redis desconectado · Consultas disponibles",
+      desactivado: "Redis desactivado · Consultas disponibles",
+      desconocido: "API y base de datos activas",
+    }[redis];
+  }
   $("estado").className = `estado ${clase}`;
   $("estado-texto").textContent = msg;
-  pintarDiagrama(web, api, db);
+  pintarDiagrama(web, api, db, redis);
 }
 
 // Revisa el estado una vez terminada la anterior (sin acumular peticiones)
@@ -560,6 +594,7 @@ pintarMenu();
 inicio();
 $("ir-inicio").addEventListener("click", (e) => { e.preventDefault(); inicio(); });
 $("consultar").addEventListener("click", consultar);
+$("repetir-consulta").addEventListener("click", consultar);
 $("sin-cache").addEventListener("change", consultar);
 ["cliente", "factura"].forEach((id) =>
   $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") consultar(); }));
