@@ -19,7 +19,7 @@ La cabecera de las respuestas exitosas indica el origen.
 
 ## Demostración desde el panel
 
-1. Desde la raíz del proyecto, ejecuta `docker compose up -d --build` y abre [el panel de Huellitas](http://localhost:8080).
+1. Desde la raíz del proyecto, ejecuta `docker compose up -d --build` y abre [el panel de Huellitas](http://localhost:8080). Pulsa **Ver detalles técnicos** para ver la arquitectura, el origen y el SQL.
 2. Selecciona **Créditos pendientes**. Con la casilla **Consultar sin caché** desmarcada y la caché vacía, el origen será **PostgreSQL (guardado en Redis)**. Si ya ves **Redis**, espera 30 segundos antes de repetir.
 3. Pulsa **Repetir consulta** dentro de los 30 segundos. Verás **Origen: Redis** y los mismos saldos. Abre **Ver el SELECT de esta consulta** para ver el SQL que produjo el resultado.
 4. Ejecuta `docker compose stop redis` y espera el aviso **Redis desconectado · Consultas disponibles**. Pulsa **Repetir consulta** para comprobar que el panel devuelve los saldos desde **PostgreSQL (sin caché)**. Ejecuta `docker compose start redis` para reactivarlo.

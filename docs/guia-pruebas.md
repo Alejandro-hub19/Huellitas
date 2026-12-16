@@ -32,7 +32,7 @@ docker compose ps
 |---|---|---|
 | P0.1 | Los 4 contenedores | `db`, `clientes-api`, `web` y `redis` aparecen *Up*. Pasados unos segundos, `db`, `clientes-api` y `redis` dicen *healthy*. |
 | P0.2 | Abrir http://localhost:8080 | Se ve el panel principal con 5 tarjetas. |
-| P0.3 | Indicador de arriba a la derecha | Verde: **"Todos los servicios activos"**. |
+| P0.3 | Pulsa **Ver detalles técnicos** | El indicador aparece en verde con **Todos los servicios activos** y se muestra el diagrama. |
 | P0.4 | Diagrama abajo a la izquierda | Los 3 nodos (Web + Gateway, clientes-api, PostgreSQL) con luz verde. |
 
 ---

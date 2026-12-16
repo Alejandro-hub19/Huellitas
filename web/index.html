@@ -16,14 +16,14 @@
         <span class="logo">G5</span>
         <span>
           <strong>Clientes y Créditos</strong>
-          <small>Microservicio · Northwind</small>
+          <small data-tecnico>Microservicio · Northwind</small>
         </span>
       </a>
 
       <p class="seccion">Consultas</p>
       <nav id="menu"></nav>
 
-      <div class="arq">
+      <div class="arq" id="arquitectura" data-tecnico>
         <p class="seccion">Arquitectura en vivo</p>
         <div class="nodo" id="nodo-web">
           <span class="ico" data-icono="globo"></span>
@@ -62,11 +62,16 @@
         <div>
           <p class="miga" id="miga">Panel principal</p>
           <h1 id="titulo">Bienvenido</h1>
-          <p class="descripcion" id="descripcion">Elige una de las 5 consultas del microservicio.</p>
+          <p class="descripcion" id="descripcion">Consulta clientes, facturas, pagos y saldos.</p>
         </div>
-        <div id="estado" class="estado estado-cargando">
-          <span class="punto"></span>
-          <span id="estado-texto">Revisando servicio…</span>
+        <div class="barra-acciones">
+          <div id="estado" class="estado estado-cargando">
+            <span class="punto" aria-hidden="true"></span>
+            <span id="estado-general" data-vista-normal>Comprobando disponibilidad…</span>
+            <span id="estado-texto" data-tecnico>Revisando servicio…</span>
+          </div>
+          <button id="vista-tecnica" class="btn-secundario" type="button" aria-expanded="false"
+                  aria-controls="arquitectura datos-tecnicos panel-sql">Ver detalles técnicos</button>
         </div>
       </header>
 
@@ -86,11 +91,13 @@
       </section>
 
       <div id="meta" class="meta" hidden>
-        <code id="endpoint"></code>
-        <span id="tiempo"></span>
-        <span id="origen-datos" class="origen-datos" role="status"></span>
+        <div id="datos-tecnicos" class="datos-tecnicos" data-tecnico>
+          <code id="endpoint"></code>
+          <span id="tiempo"></span>
+          <span id="origen-datos" class="origen-datos" role="status"></span>
+        </div>
         <div class="meta-acciones">
-          <label><input id="sin-cache" type="checkbox"> Consultar sin caché</label>
+          <label data-tecnico><input id="sin-cache" type="checkbox"> Consultar sin caché</label>
           <button id="repetir-consulta" class="btn-secundario" type="button">
             <span class="ico" data-icono="recargar"></span> Repetir consulta
           </button>
@@ -100,10 +107,11 @@
       <div id="error" hidden></div>
       <div id="resumen" class="kpis" hidden></div>
       <div id="resultado"></div>
+      <div id="panel-sql" data-tecnico hidden></div>
 
       <footer>
-        Grupo 5 · Clientes y Créditos ·
-        <a href="http://localhost:8000/docs" target="_blank" rel="noopener">Documentación de la API</a>
+        Grupo 5 · Clientes y Créditos
+        <span data-tecnico> · <a href="http://localhost:8000/docs" target="_blank" rel="noopener">Documentación de la API</a></span>
       </footer>
     </div>
   </div>

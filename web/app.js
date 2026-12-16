@@ -275,6 +275,7 @@ function tablaCard({ titulo, columnas, filas, clic, buscar, pie, pieHtml, vacio,
 // Muestra el SQL que usa la API cuando consulta PostgreSQL.
 // ---------------------------------------------------------------------
 let sqlCache = null;
+let consultaSql = null;
 let sqlAbierto = false; // si se abre una vez, queda abierto en las demás consultas
 
 async function obtenerSql() {
@@ -304,9 +305,19 @@ function conValores(sql, valor) {
   return sql.replace(/%s/g, valor);
 }
 
-async function mostrarSql(clave, p, numero, cache) {
+function reiniciarSql() {
+  consultaSql = null;
+  const panel = $("panel-sql");
+  panel.hidden = true;
+  panel.replaceChildren();
+}
+
+async function mostrarSql({ clave, p, numero, cache }) {
+  const panel = $("panel-sql");
+  if (panel.firstElementChild) return;
   const datos = await obtenerSql();
-  if (!datos || !datos[clave] || numero !== numeroConsulta) return;
+  if (!datos?.[clave] || numero !== numeroConsulta || panel.firstElementChild ||
+      !document.body.classList.contains("vista-tecnica")) return;
 
   const param = clave === "facturas" ? `'${p.cliente.replace(/'/g, "''")}'`
               : ["detalle", "pagos"].includes(clave) ? (/^\d+$/.test(p.factura) ? p.factura : `'${p.factura.replace(/'/g, "''")}'`)
@@ -324,14 +335,15 @@ async function mostrarSql(clave, p, numero, cache) {
       </div>`;
   });
 
-  $("resultado").insertAdjacentHTML("beforeend", `
+  panel.innerHTML = `
     <details class="tarjeta sql-card" ${sqlAbierto ? "open" : ""}>
       <summary>${icono("base")} ${cache === "HIT" ? "Ver el SELECT de esta consulta" : "Ver el SELECT que se ejecutó"}</summary>
       <p class="sql-nota">${cache === "HIT" ? "Esta respuesta vino de Redis. La API usa este SQL al consultar PostgreSQL." : "La API consultó PostgreSQL con este SQL."}${param ? ` Valor de la consulta: <code>${esc(param)}</code>.` : ""}</p>
       ${pasos.join("")}
-    </details>`);
+    </details>`;
 
-  const det = $("resultado").querySelector(".sql-card");
+  panel.hidden = false;
+  const det = panel.firstElementChild;
   det.addEventListener("toggle", () => (sqlAbierto = det.open));
   det.querySelectorAll(".btn-copiar").forEach((b) =>
     b.addEventListener("click", async () => {
@@ -353,6 +365,8 @@ function mostrarError(status, cuerpo, ruta) {
   const paso = (txt, ico, cls = "") => `<span class="paso ${cls}">${icono(ico)}${txt}</span>`;
   const flecha = (rota) => `<span class="flecha ${rota ? "rota" : ""}">${rota ? "✕" : "→"}</span>`;
   let titulo, explicacion, flujo, tipo = "";
+  let tituloUsuario = "No pudimos completar la consulta";
+  let explicacionUsuario = "Intenta de nuevo en unos instantes.";
 
   if (status === 502 || status === 504) {
     titulo = "El microservicio de clientes no está disponible";
@@ -378,6 +392,14 @@ function mostrarError(status, cuerpo, ruta) {
     tipo = "bd";
     titulo = "No encontrado";
     explicacion = esc(cuerpo?.detail || "El registro no existe.") + ". Revisa el valor e intenta de nuevo.";
+    tituloUsuario = titulo;
+    explicacionUsuario = explicacion;
+    flujo = "";
+  } else if (status === 422) {
+    titulo = "Error 422";
+    explicacion = "Revisa los datos ingresados para esta consulta.";
+    tituloUsuario = "Revisa los datos de la consulta";
+    explicacionUsuario = "Comprueba el número o código que ingresaste.";
     flujo = "";
   } else {
     titulo = `Error ${status}`;
@@ -389,12 +411,18 @@ function mostrarError(status, cuerpo, ruta) {
     <section class="tarjeta error-card ${tipo}">
       <div class="error-icono">${icono("alerta")}</div>
       <div>
-        <h3>${titulo}</h3>
-        <p>${explicacion}</p>
-        ${flujo ? `<div class="flujo">${flujo}</div>` : ""}
-        <div class="tecnico">
-          <span>Petición: <code>GET ${esc(API + ruta)}</code></span>
-          <span>Respuesta: <code>${status || "sin respuesta"}</code></span>
+        <div data-vista-normal>
+          <h3>${tituloUsuario}</h3>
+          <p>${explicacionUsuario}</p>
+        </div>
+        <div data-tecnico>
+          <h3>${titulo}</h3>
+          <p>${explicacion}</p>
+          ${flujo ? `<div class="flujo">${flujo}</div>` : ""}
+          <div class="tecnico">
+            <span>Petición: <code>GET ${esc(API + ruta)}</code></span>
+            <span>Respuesta: <code>${status || "sin respuesta"}</code></span>
+          </div>
         </div>
         <button class="btn-secundario" id="reintentar">${icono("recargar")} Reintentar</button>
       </div>
@@ -412,7 +440,7 @@ function pintarMenu() {
   $("menu").innerHTML = Object.entries(CONSULTAS).map(([clave, c]) => `
     <button data-consulta="${clave}">
       <span class="num">${icono(c.icono)}</span>
-      <span class="txt"><b>${c.num}. ${esc(c.menu)}</b><small>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</small></span>
+      <span class="txt"><b>${c.num}. ${esc(c.menu)}</b><small data-tecnico>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</small></span>
     </button>`).join("");
   $("menu").querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => seleccionar(b.dataset.consulta)));
@@ -423,15 +451,16 @@ function inicio() {
   numeroConsulta++; // descarta cualquier respuesta que estuviera pendiente
   document.querySelectorAll("#menu button").forEach((b) => b.classList.remove("activo"));
   $("miga").textContent = "Panel principal";
-  $("titulo").textContent = "Microservicio de Clientes y Créditos";
-  $("descripcion").textContent = "Elige una de las 5 consultas. Cada una llama a un endpoint que ejecuta un SELECT sobre Northwind.";
+  $("titulo").textContent = "Clientes y Créditos";
+  $("descripcion").textContent = "Consulta clientes, facturas, pagos y saldos.";
+  reiniciarSql();
   ["parametros", "meta", "error", "resumen"].forEach((id) => ($(id).hidden = true));
   $("resultado").innerHTML = `<div class="inicio-grid">${Object.entries(CONSULTAS).map(([clave, c]) => `
     <button class="tarjeta acceso" data-ir="${clave}">
       <span class="ico-grande">${icono(c.icono)}</span>
       <b>${c.num}. ${esc(c.titulo)}</b>
       <p>${esc(c.desc)}</p>
-      <code>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</code>
+      <code data-tecnico>GET ${esc(decodeURIComponent(c.ruta({ cliente: "{id}", factura: "{id}" })))}</code>
     </button>`).join("")}</div>`;
   $("resultado").querySelectorAll("[data-ir]").forEach((b) =>
     b.addEventListener("click", () => seleccionar(b.dataset.ir)));
@@ -461,6 +490,18 @@ function irA(clave, valores) {
 // responde, la respuesta vieja se descarta para no pisar la pantalla nueva.
 let numeroConsulta = 0;
 
+function alternarVistaTecnica() {
+  const activa = document.body.classList.toggle("vista-tecnica");
+  const boton = $("vista-tecnica");
+  boton.setAttribute("aria-expanded", String(activa));
+  boton.textContent = activa ? "Ocultar detalles técnicos" : "Ver detalles técnicos";
+  if (activa && consultaSql) mostrarSql(consultaSql);
+  if (!activa && $("sin-cache").checked) {
+    $("sin-cache").checked = false;
+    consultar();
+  }
+}
+
 async function consultar() {
   if (!actual) return;
   const c = CONSULTAS[actual];
@@ -478,10 +519,11 @@ async function consultar() {
   $("repetir-consulta").disabled = true;
   $("error").hidden = true;
   $("resumen").hidden = true;
+  reiniciarSql();
   cargando();
 
   const t0 = performance.now();
-  const sinCache = $("sin-cache").checked;
+  const sinCache = document.body.classList.contains("vista-tecnica") && $("sin-cache").checked;
   const headers = sinCache ? { "X-Sin-Cache": "true" } : {};
   let status = 0, cuerpo = null, cache = null;
   try {
@@ -504,7 +546,8 @@ async function consultar() {
       BYPASS: "Origen: PostgreSQL (sin caché)",
     }[cache] ?? "";
     c.mostrar(cuerpo);
-    mostrarSql(clave, p, mia, cache);
+    consultaSql = { clave, p, numero: mia, cache };
+    if (document.body.classList.contains("vista-tecnica")) mostrarSql(consultaSql);
   } else {
     $("resultado").innerHTML = "";
     mostrarError(status, cuerpo, ruta);
@@ -577,6 +620,9 @@ async function revisarEstado() {
     }[redis];
   }
   $("estado").className = `estado ${clase}`;
+  $("estado-general").textContent = api === "ok" && db === "ok"
+    ? "Consultas disponibles"
+    : "Servicio temporalmente limitado";
   $("estado-texto").textContent = msg;
   pintarDiagrama(web, api, db, redis);
 }
@@ -604,6 +650,7 @@ document.querySelectorAll("[data-icono]").forEach((el) => (el.outerHTML = icono(
 pintarMenu();
 inicio();
 $("ir-inicio").addEventListener("click", (e) => { e.preventDefault(); inicio(); });
+$("vista-tecnica").addEventListener("click", alternarVistaTecnica);
 $("consultar").addEventListener("click", consultar);
 $("repetir-consulta").addEventListener("click", consultar);
 $("sin-cache").addEventListener("change", consultar);

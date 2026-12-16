@@ -43,7 +43,7 @@ Cada pieza corre en su **propio contenedor Docker**:
 | – | `GET /health` | Estado del servicio y de la base (lo usa el indicador de la web) |
 | – | `GET /sql` | Los SELECT que ejecuta cada consulta (la web los muestra en **"Ver el SELECT"**) |
 
-Las respuestas de las cinco consultas muestran si los datos salieron de Redis o PostgreSQL. La [guía de Redis](docs/redis.md) explica la implementación y cómo demostrarla en el panel.
+En el panel, **Ver detalles técnicos** muestra la arquitectura, el origen de las respuestas y el SQL de las cinco consultas. La [guía de Redis](docs/redis.md) explica la implementación y cómo demostrarla en el panel.
 
 El SQL de cada consulta está en [`sql/consultas.sql`](sql/consultas.sql) para probarlo directo en la base. Para **mostrar las tablas** (clientes, facturas, pagos y créditos) en una exposición:
 

@@ -8,6 +8,8 @@ Antes de empezar, ten listo:
 - El navegador en http://localhost:8080 y una terminal en la carpeta del proyecto.
 - El guion de la falla a mano: [`demo-falla.md`](demo-falla.md).
 
+En el panel, activa **Ver detalles técnicos** para mostrar el diagrama, el origen de los datos y el SQL durante la exposición.
+
 ---
 
 ## 1. Qué es (30 segundos)

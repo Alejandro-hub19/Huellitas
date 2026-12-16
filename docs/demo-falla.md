@@ -11,7 +11,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Los tres contenedores (`db`, `clientes-api` y `web`) deben salir en estado **running** (y `clientes-api` y `db` en **healthy**). En la web, el indicador de arriba a la derecha debe estar en **verde: "Todos los servicios activos"**, y en el menú de la izquierda, el diagrama de arquitectura con las tres piezas en verde.
+Comprueba que `db`, `clientes-api`, `web` y `redis` estén **running**. En el panel, pulsa **Ver detalles técnicos**. El indicador debe mostrar **Todos los servicios activos** y los cuatro nodos del diagrama deben aparecer en verde.
 
 > Si quieres comprobar todo el guion de forma automática antes de presentar: `bash scripts/smoke-test.sh` (en Git Bash). Repite los pasos 2 a 5 sobre los contenedores reales.
 
