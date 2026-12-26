@@ -9,6 +9,16 @@ on:
   pull_request:
 
 jobs:
+  reglas-huellitas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Probar las reglas de la interfaz de Huellitas
+        run: node --test web/pruebas/huellitas.test.js
+
   pruebas-api:
     runs-on: ubuntu-latest
     services:

@@ -31,6 +31,13 @@ Cada pieza corre en su **propio contenedor Docker**:
 | `db` | PostgreSQL con Northwind (versión reducida) y la tabla `pagos`. | `localhost:5433` (usuario y clave: `postgres`) |
 | `redis` | Guarda temporalmente los resultados de las cinco consultas. | Red interna de Docker |
 
+## Interfaz de Huellitas al Día (demostración)
+
+Las pantallas del piloto están en `web/huellitas/` y se abren en http://localhost:8080/huellitas/, o abriendo `web/huellitas/index.html` directamente. Todavía no se conectan a ningún servicio: usan datos ficticios guardados en el navegador, y el inicio de sesión y los pagos son simulados.
+
+- `dominio.js`: reglas del negocio. `app.js`: pantallas. `ejemplo.js`: datos ficticios.
+- Pruebas de las reglas: `node --test web/pruebas/huellitas.test.js`
+
 ## Los 5 endpoints
 
 | # | Endpoint | Qué muestra |

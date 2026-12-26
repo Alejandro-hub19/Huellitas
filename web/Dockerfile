@@ -8,5 +8,6 @@ ENV CLIENTES_API_URL=http://clientes-api:8000
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY index.html app.js styles.css /usr/share/nginx/html/
+COPY huellitas/ /usr/share/nginx/html/huellitas/
 
 EXPOSE 80
