@@ -37,6 +37,7 @@ Las pantallas del piloto están en `web/huellitas/` y se abren en http://localho
 
 - `dominio.js`: reglas del negocio. `app.js`: pantallas. `vivo.js`: interacciones. `ejemplo.js`: datos ficticios.
 - Pruebas de las reglas: `node --test web/pruebas/huellitas.test.js`
+- Cómo pasará a microservicios: [plan](specs/plan-microservicios.md)
 
 ## Los 5 endpoints
 
