@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¿Y si algo falla? · Huellitas al Día</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230b5d52'/><path d='M5 17 16 7l11 10v9H5z' fill='%23ffb45c'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="laboratorio.css">
+</head>
+<body>
+  <header class="lab-barra"><a href="index.html">Huellitas al Día</a><button type="button" id="animar"></button></header>
+  <main class="lab">
+    <h1>¿Y si algo falla?</h1>
+    <nav class="pasos" id="pasos" aria-label="Pasos de la historia"></nav>
+
+    <section class="escenario" aria-label="Escena">
+      <div class="narrador" id="narrador">
+        <div role="status"><h2 id="titulo"></h2><p id="texto"></p></div>
+        <div class="acciones" id="acciones"></div>
+      </div>
+      <div class="lugares"><b>Lugares en la guardería</b><div id="cupos" role="img"></div></div>
+      <div class="ciudad" id="ciudad">
+        <div class="origenes"><span id="o-duenos">Dueños</span><span id="o-pasarela">Banco</span></div>
+        <div class="casas" id="casas"></div>
+        <div id="vuelos" aria-hidden="true"></div>
+      </div>
+      <div class="mando">
+        <button type="button" class="btn" id="play">Reproducir</button>
+        <output id="reloj">08:00</output>
+        <div class="riel"><div id="marcas" aria-hidden="true"></div><input type="range" id="tiempo" min="0" step="1" value="0" aria-label="Momento del día"></div>
+      </div>
+    </section>
+
+    <div id="libre" hidden>
+      <section aria-labelledby="t-reglas"><h2 id="t-reglas">Protecciones</h2><div class="reglas" id="reglas"></div></section>
+      <div class="lab-pie">
+        <section class="panel"><h2>Qué va pasando</h2><p id="cuentas" class="suave"></p><ol id="diario" class="diario"></ol></section>
+        <section class="panel">
+          <h2>Tu experimento</h2>
+          <p class="suave">El mismo número repite siempre los mismos fallos, en el mismo orden.</p>
+          <form id="mundo" class="mundo"></form>
+          <div class="acciones">
+            <button type="button" class="btn pri" id="buscar"></button>
+            <button type="button" class="btn" id="otro">Cambiar número</button>
+            <button type="button" class="btn" id="copiar">Copiar enlace</button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <details class="limites"><summary>Qué tan real es esto</summary>
+      <p>Es una simulación del plan de microservicios, no de los servicios reales. Cubre reservar, pagar, confirmar y avisar a la guardería. No cubre cancelaciones ni sedes suspendidas.</p>
+      <p>La casa de los datos nunca se apaga, y los fallos al azar terminan a los 45 minutos para comprobar que todo se resuelve. Que no aparezca un fallo aquí da confianza, pero no lo descarta en el sistema real.</p>
+    </details>
+  </main>
+  <noscript>Esta página necesita JavaScript para funcionar.</noscript>
+  <script src="mascotas.js"></script>
+  <script src="caos.js"></script>
+  <script src="laboratorio.js"></script>
+</body>
+</html>

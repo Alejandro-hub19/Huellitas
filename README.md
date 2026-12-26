@@ -36,7 +36,8 @@ Cada pieza corre en su **propio contenedor Docker**:
 Las pantallas del piloto están en `web/huellitas/` y se abren en http://localhost:8080/huellitas/, o abriendo `web/huellitas/index.html` directamente. Todavía no se conectan a ningún servicio: usan datos ficticios guardados en el navegador, y el inicio de sesión y los pagos son simulados.
 
 - `dominio.js`: reglas del negocio. `app.js`: pantallas. `vivo.js`: interacciones. `ejemplo.js`: datos ficticios.
-- Pruebas de las reglas: `node --test web/pruebas/huellitas.test.js`
+- [Laboratorio de fallos](docs/laboratorio-fallos.md): `laboratorio.html` pone a prueba el plan de microservicios con caídas, mensajes perdidos y repetidos.
+- Pruebas de las reglas y del laboratorio: `node --test web/pruebas/*.test.js`
 - Cómo pasará a microservicios: [plan](specs/plan-microservicios.md)
 
 ## Los 5 endpoints

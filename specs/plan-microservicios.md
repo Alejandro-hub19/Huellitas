@@ -144,6 +144,8 @@ Hay que adaptar el Compose: Swarm ignora `build` y `restart`, no admite `contain
 Es el mismo orden del cronograma de la sección 37.2. Los 60 casos tácticos y estratégicos (specs 011 a 020) son tableros: se hacen desde la fase 4, cuando existen los datos que consultan, sin retrasar el piloto.
  En cada fase, las pantallas que ya existen dejan de usar `dominio.js` y pasan a llamar a la API. Las 15 pruebas de la interfaz sirven como lista de reglas que cada servicio debe cumplir.
 
+**Antes de programar**, las reglas de la sección 4 ya se ponen a prueba en el [laboratorio de fallos](../docs/laboratorio-fallos.md), con caídas, mensajes perdidos y repetidos.
+
 ## 7. Trabajo con subagentes
 
 | Papel | Qué hace | Definición |

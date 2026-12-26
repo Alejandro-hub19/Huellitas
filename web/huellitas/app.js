@@ -5,7 +5,6 @@
 const D = Dominio;
 const CLAVE = "huellitas-demo-v1";
 const $ = (x) => document.getElementById(x);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dinero = (c) => (c / 100).toLocaleString("es-EC", { style: "currency", currency: "USD" });
 const ZONA = { timeZone: "America/Guayaquil" };
 const hora = (ms) => new Date(ms).toLocaleTimeString("es-EC", { ...ZONA, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -48,16 +47,6 @@ const ICO = {
 const ico = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><g fill="#ffb45c"><ellipse cx="16" cy="21" rx="7" ry="5.500"/><circle cx="7" cy="14" r="3"/><circle cx="12.500" cy="8.500" r="3"/><circle cx="19.500" cy="8.500" r="3"/><circle cx="25" cy="14" r="3"/></g></svg>';
 
-const color = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#c98a4b");
-// Cabeza centrada en 0,0; ocupa cerca de 100 x 100.
-function cabeza(especie, c) {
-  c = color(c);
-  const ojos = '<g class="mira"><g class="ojos"><g fill="#1d2523"><circle cx="-15" cy="-3" r="5"/><circle cx="15" cy="-3" r="5"/></g><g fill="#fff"><circle cx="-13" cy="-5" r="1.600"/><circle cx="17" cy="-5" r="1.600"/></g></g></g><path class="cerrados" d="M-21-2q6 6 12 0M9-2q6 6 12 0" fill="none" stroke="#1d2523" stroke-width="3" stroke-linecap="round"/>';
-  return especie === "gato"
-    ? `<path d="M-38-8-36-48-12-32h24l24-16 2 40z" fill="${c}"/><path d="M-31-22-31-38-19-30zM31-22 31-38 19-30z" fill="#f0b6a6"/><ellipse cy="4" rx="40" ry="35" fill="${c}"/><ellipse cy="18" rx="17" ry="12" fill="#fff" opacity=".85"/>${ojos}<path d="M-5 11h10l-5 6z" fill="#c4675a"/><path d="M0 17v4m0 0q-5 5-9 1m9-1q5 5 9 1M-22 16l-20-3M-22 21l-19 4M22 16l20-3M22 21l19 4" fill="none" stroke="#1d2523" stroke-width="1.800" stroke-linecap="round"/>`
-    : `<ellipse cy="0" rx="36" ry="37" fill="${c}"/><path d="M-27-30Q-55-30-50 12-44 28-32 10zM27-30Q55-30 50 12 44 28 32 10z" fill="${c}"/><path d="M-27-30Q-55-30-50 12-44 28-32 10zM27-30Q55-30 50 12 44 28 32 10z" fill="#000" opacity=".24"/><ellipse cy="17" rx="21" ry="17" fill="#fff" opacity=".85"/>${ojos}<ellipse cy="9" rx="8" ry="5.500" fill="#1d2523"/><path d="M0 14v7m0 0q-6 6-11 1m11-1q6 6 11 1" fill="none" stroke="#1d2523" stroke-width="2.200" stroke-linecap="round"/><path d="M-5 25q5 13 10 0z" fill="#e57f77"/>`;
-}
-const cara = (m, cls = "") => `<div class="cara ${cls}"><svg viewBox="-62 -62 124 124" role="img" aria-label="${esc(m.nombre)}"><rect x="-62" y="-62" width="124" height="124" fill="#ffe3c2"/>${cabeza(m.especie, m.color)}</svg></div>`;
 function escena(pares, viva = false, extra = "") {
   const n = pares.length;
   return `<div class="escena ${viva ? "viva" : ""}"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ilustración de ${n > 1 ? "mascotas" : "una mascota"} en el patio">
@@ -261,7 +250,7 @@ V.datos = {
   indicadores: ["Indicadores", "grafico", () => tablero(false)],
 };
 V.tecnologia = {
-  cambios: ["Versiones", "codigo", () => cab("Cambios y versiones", "Una prueba obligatoria fallida bloquea la promoción.", btn("cambio", "Registrar cambio", { cls: "pri" }))
+  cambios: ["Versiones", "codigo", () => cab("Cambios y versiones", "Una prueba obligatoria fallida bloquea la promoción.", '<a class="btn" href="laboratorio.html">Laboratorio de fallos</a>' + btn("cambio", "Registrar cambio", { cls: "pri" }))
     + `<div class="rejilla">${[...s.cambios].reverse().map((c) => `<section class="panel"><div class="cab"><h2>${esc(c.titulo)}</h2>${chip(c.ambiente, c.ambiente === "Producción" ? "ok" : "esp")}</div><p class="suave">${esc(c.referencia)} · versión ${esc(c.version)}</p><dl>${Object.entries(D.PRUEBAS).map(([k, t]) => `<div><dt>${t}</dt><dd>${c.pruebas[k] ? chip("Pasa", "ok") : chip("Falla", "mal")}</dd></div>`).join("")}</dl>
       <div class="acciones">${c.ambiente !== "Producción" ? btn("promover", "Promover", { id: c.id, cls: "pri" }) : ""}${c.ambiente !== "Integración" ? btn("revertir", "Revertir", { id: c.id, cls: "peligro" }) : ""}</div>${c.historial.map((h) => `<p class="chico"><b>${esc(h.ambiente)}</b>, ${cuando(h.en)}<br>${esc(h.evidencia)}</p>`).join("")}</section>`).join("")}</div>`],
   accesos: ["Accesos", "gente", () => cab("Accesos del equipo", "Cada acceso tiene rol, alcance y, si aplica, vencimiento.", btn("acceso", "Dar acceso", { cls: "pri" })) + panel("Cuentas internas", tabla(["Nombre", "Rol", "Alcance", "Vence"], s.cuentas.filter((c) => c.rol !== "dueno").map((c) => [esc(c.nombre), esc(ROL[c.rol]), esc(c.alcance || "Datos de ejemplo"), c.venceEl ? fecha(c.venceEl) : "Sin fecha"])))],
@@ -413,7 +402,7 @@ function entrada() {
   return `<div class="entrada"><section class="portada"><div><p class="logo">${LOGO} Huellitas al Día</p></div><div><h1>Tu mascota, bien cuidada. Tú, al tanto.</h1><p>Reserva guardería en Quevedo y recibe el reporte del día con fotos.</p></div>${escena([["gato", "#7d8794"], ["perro", "#c98a4b"]], true)}</section>
     <main id="principal" class="perfiles" tabindex="-1"><div><h2>Entra con un perfil de ejemplo</h2><p class="suave">Demostración con personas y guarderías ficticias. Por eso no pide contraseña.</p></div>
     <div>${vigentes.map((c) => `<button type="button" class="perfil" data-a="entrar" data-id="${esc(c.id)}"><span class="inicial" aria-hidden="true">${esc(c.nombre[0])}</span><span><b>${esc(c.nombre)}</b><span class="suave">${esc(ROL[c.rol])}</span></span><span aria-hidden="true">›</span></button>`).join("")}</div>
-    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}${btn("reiniciar", "Reiniciar datos")}${btn("animar", quieto() ? "Activar animaciones" : "Quitar animaciones")}</div></main></div>`;
+    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}<a class="btn" href="laboratorio.html">Laboratorio de fallos</a>${btn("reiniciar", "Reiniciar datos")}${btn("animar", quieto() ? "Activar animaciones" : "Quitar animaciones")}</div></main></div>`;
 }
 let rutaPrevia;
 function pintar() {
