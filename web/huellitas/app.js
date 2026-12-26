@@ -36,6 +36,7 @@ const misSedes = () => s.personal.filter((p) => p.cuentaId === yo().id && p.acti
 
 // ---------------- Dibujos ----------------
 const ICO = {
+  plato: '<path d="M3 11h18l-2 8H5zM7 11c0-5 10-5 10 0"/>', pelota: '<circle cx="12" cy="12" r="9"/><path d="M4 8c6 5 10 5 16 0M4 16c6-5 10-5 16 0"/>', luna: '<path d="M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z"/>', gota: '<path d="M12 3c5 6 7 9 7 12a7 7 0 0 1-14 0c0-3 2-6 7-12z"/>', ojo: '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
   casa: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>', buscar: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   agenda: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   huella: '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5" cy="11" r="1.800"/><circle cx="9" cy="6.500" r="1.800"/><circle cx="15" cy="6.500" r="1.800"/><circle cx="19" cy="11" r="1.800"/>',
@@ -51,20 +52,20 @@ const color = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : "#c98a4b");
 // Cabeza centrada en 0,0; ocupa cerca de 100 x 100.
 function cabeza(especie, c) {
   c = color(c);
-  const ojos = '<g fill="#1d2523"><circle cx="-15" cy="-3" r="5"/><circle cx="15" cy="-3" r="5"/></g><g fill="#fff"><circle cx="-13" cy="-5" r="1.600"/><circle cx="17" cy="-5" r="1.600"/></g>';
+  const ojos = '<g class="mira"><g class="ojos"><g fill="#1d2523"><circle cx="-15" cy="-3" r="5"/><circle cx="15" cy="-3" r="5"/></g><g fill="#fff"><circle cx="-13" cy="-5" r="1.600"/><circle cx="17" cy="-5" r="1.600"/></g></g></g><path class="cerrados" d="M-21-2q6 6 12 0M9-2q6 6 12 0" fill="none" stroke="#1d2523" stroke-width="3" stroke-linecap="round"/>';
   return especie === "gato"
     ? `<path d="M-38-8-36-48-12-32h24l24-16 2 40z" fill="${c}"/><path d="M-31-22-31-38-19-30zM31-22 31-38 19-30z" fill="#f0b6a6"/><ellipse cy="4" rx="40" ry="35" fill="${c}"/><ellipse cy="18" rx="17" ry="12" fill="#fff" opacity=".85"/>${ojos}<path d="M-5 11h10l-5 6z" fill="#c4675a"/><path d="M0 17v4m0 0q-5 5-9 1m9-1q5 5 9 1M-22 16l-20-3M-22 21l-19 4M22 16l20-3M22 21l19 4" fill="none" stroke="#1d2523" stroke-width="1.800" stroke-linecap="round"/>`
     : `<ellipse cy="0" rx="36" ry="37" fill="${c}"/><path d="M-27-30Q-55-30-50 12-44 28-32 10zM27-30Q55-30 50 12 44 28 32 10z" fill="${c}"/><path d="M-27-30Q-55-30-50 12-44 28-32 10zM27-30Q55-30 50 12 44 28 32 10z" fill="#000" opacity=".24"/><ellipse cy="17" rx="21" ry="17" fill="#fff" opacity=".85"/>${ojos}<ellipse cy="9" rx="8" ry="5.500" fill="#1d2523"/><path d="M0 14v7m0 0q-6 6-11 1m11-1q6 6 11 1" fill="none" stroke="#1d2523" stroke-width="2.200" stroke-linecap="round"/><path d="M-5 25q5 13 10 0z" fill="#e57f77"/>`;
 }
 const cara = (m, cls = "") => `<div class="cara ${cls}"><svg viewBox="-62 -62 124 124" role="img" aria-label="${esc(m.nombre)}"><rect x="-62" y="-62" width="124" height="124" fill="#ffe3c2"/>${cabeza(m.especie, m.color)}</svg></div>`;
-function escena(pares) {
+function escena(pares, viva = false, extra = "") {
   const n = pares.length;
-  return `<div class="escena"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ilustración de ${n > 1 ? "mascotas" : "una mascota"} en el patio">
-    <rect width="480" height="300" fill="#ffd9ab"/><circle cx="395" cy="68" r="34" fill="#fff3df"/><path d="M0 190Q120 120 250 175T480 150V300H0z" fill="#8cc0a7"/>
+  return `<div class="escena ${viva ? "viva" : ""}"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ilustración de ${n > 1 ? "mascotas" : "una mascota"} en el patio">
+    <g class="fondo"><rect width="480" height="300" fill="#ffd9ab"/><circle cx="395" cy="68" r="34" fill="#fff3df"/></g><path d="M0 190Q120 120 250 175T480 150V300H0z" fill="#8cc0a7"/>
     <g fill="#fff8ee"><path d="M0 178h480v9H0zM0 208h480v9H0z"/>${Array.from({ length: 13 }, (_, i) => `<path d="M${i * 40 + 2} 235v-66l9-10 9 10v66z"/>`).join("")}</g>
     <path d="M0 232Q240 212 480 232V300H0z" fill="#4c9477"/>
-    ${pares.map(([e, c], i) => { const x = 480 * (i + 1) / (n + 1); return `<g transform="translate(${x} 178) scale(1.300)"><ellipse cy="87" rx="50" ry="6" fill="#2f6b54"/><path d="M-32 88Q-38 28 0 26 38 28 32 88z" fill="${color(c)}"/><ellipse cy="66" rx="16" ry="21" fill="#fff" opacity=".8"/><path d="M-24 34q24 14 48 0v8q-24 14-48 0z" fill="#d7542b"/><circle cy="47" r="5" fill="#ffd36b"/>${cabeza(e, c)}</g>`; }).join("")}
-    <circle cx="62" cy="268" r="15" fill="#d7542b"/><path d="M48 264q14 9 28 0" stroke="#ffd9ab" stroke-width="3" fill="none"/></svg></div>`;
+    ${pares.map(([e, c], i) => { const x = 480 * (i + 1) / (n + 1); return `<g transform="translate(${x} 178) scale(1.300)"><g class="mascota"><ellipse cy="87" rx="50" ry="6" fill="#2f6b54"/><path d="M-32 88Q-38 28 0 26 38 28 32 88z" fill="${color(c)}"/><ellipse cy="66" rx="16" ry="21" fill="#fff" opacity=".8"/><path d="M-24 34q24 14 48 0v8q-24 14-48 0z" fill="#d7542b"/><circle cy="47" r="5" fill="#ffd36b"/><g class="testa">${cabeza(e, c)}</g><path class="amor" d="M0-62c-14-14-24 4 0 18 24-14 14-32 0-18z" fill="#d7542b"/></g></g>`; }).join("")}
+    <g class="pelota"><circle cx="62" cy="268" r="15" fill="#d7542b"/><path d="M48 264q14 9 28 0" stroke="#ffd9ab" stroke-width="3" fill="none"/></g>${extra}</svg></div>`;
 }
 function foto(f) {
   if (f.src.startsWith("escena:")) { const [, e, c] = f.src.split(":"); return escena([[e, c]]); }
@@ -96,11 +97,10 @@ const pasos = (r) => {
   const n = { retenida: 1, confirmada: 2, en_curso: 3, completada: 4 }[r.estado] || 0;
   return `<ol class="pasos">${["Cupo", "Pago", "Cuidado", "En casa"].map((t, i) => `<li class="${i < n ? "hecho" : ""}">${t}</li>`).join("")}</ol>`;
 };
-const lineaActividades = (rep) => {
-  const xs = [...(rep.recibidaEn ? [{ en: rep.recibidaEn, tipo: "Llegada", detalle: `Recibió ${rep.recibidaPor}`, autor: "" }] : []), ...rep.actividades,
-    ...(rep.entregadaEn ? [{ en: rep.entregadaEn, tipo: "Salida", detalle: `Entregó ${rep.entregadaPor} a ${rep.entregadaA}`, autor: "" }] : [])].sort((a, b) => a.en - b.en);
-  return `<ol class="linea">${xs.map((x) => `<li><b>${hora(x.en)} · ${esc(x.tipo)}</b><br><span class="suave">${esc(x.detalle)}${x.autor ? `${x.detalle ? " " : ""}(${esc(x.autor)})` : ""}</span></li>`).join("")}</ol>`;
-};
+const momentos = (rep) => [{ en: rep.recibidaEn, tipo: "Llegada", detalle: `Recibió ${rep.recibidaPor}.` }, ...rep.actividades,
+  ...(rep.entregadaEn ? [{ en: rep.entregadaEn, tipo: "Salida", detalle: `Entregó ${rep.entregadaPor} a ${rep.entregadaA}.` }] : [])].sort((a, b) => a.en - b.en);
+const lineaActividades = (rep) => `<ol class="linea">${momentos(rep).map((x) => `<li><b>${hora(x.en)} · ${esc(x.tipo)}</b><br><span class="suave">${esc(x.detalle)}${x.autor ? `${x.detalle ? " " : ""}(${esc(x.autor)})` : ""}</span></li>`).join("")}</ol>`;
+const titular = (m, c) => `<div class="titular">${cara(m, "grande foco")}${c}</div>`;
 const versiones = (rep) => (rep.versiones.length ? `<details><summary>Ver correcciones (${rep.versiones.length})</summary>${rep.versiones.map((v) => `<p class="chico"><b>Versión ${v.numero}</b>: ${esc(v.resumen)}<br><span class="suave">Cambió ${esc(v.autor)}, ${cuando(v.en)}. Motivo: ${esc(v.motivo)}</span></p>`).join("")}</details>` : "");
 
 // ---------------- Pantallas por perfil ----------------
@@ -116,7 +116,7 @@ V.dueno = {
     return `<section class="hoy"><div>${activa
       ? `<h1>${esc(m.nombre)} ${T[activa.estado][0]}</h1><p>${T[activa.estado][1]} ${esc(sede(activa).nombre)}, ${fecha(franja(activa).fecha)}.</p>${pasos(activa)}<div class="acciones"><a class="btn acento" href="#/reservas/${activa.id}">${activa.estado === "retenida" ? "Pagar y confirmar" : "Ver la jornada"}</a></div>`
       : `<h1>Hola, ${esc(yo().nombre.split(" ")[0])}</h1><p>Encuentra guardería en Quevedo, aparta el cupo y recibe el reporte del día con fotos.</p><div class="acciones"><a class="btn acento" href="#/reservar">Buscar guardería</a></div>`}</div>
-      ${escena(activa ? [[m.especie, m.color]] : (mis.length ? mis : [{ especie: "perro", color: "#c98a4b" }, { especie: "gato", color: "#7d8794" }]).slice(0, 2).map((x) => [x.especie, x.color]))}</section>
+      ${escena(activa ? [[m.especie, m.color]] : (mis.length ? mis : [{ especie: "perro", color: "#c98a4b" }, { especie: "gato", color: "#7d8794" }]).slice(0, 2).map((x) => [x.especie, x.color]), true)}</section>
       <div class="dos">${panel("Últimos reportes", ultimos.length ? `<div class="lista">${ultimos.slice(0, 4).map((r) => { const rep = s.reportes.find((x) => x.reservaId === r.id); return `<a class="fila" href="#/reservas/${r.id}">${cara(mascota(r))}<span><b>${esc(mascota(r).nombre)}, ${fecha(rep.fecha)}</b><br><span class="suave">${esc(rep.resumen)}</span></span>${rep.consultadoEn ? "<span></span>" : chip("Nuevo", "esp")}</a>`; }).join("")}</div>` : vacio("Aquí verás el reporte de cada jornada."))}
       ${panel("Mis mascotas", mis.map((x) => `<div class="fila">${cara(x)}<b>${esc(x.nombre)}</b></div>`).join("") || vacio("Registra a tu mascota para poder reservar."), '<a class="btn mini" href="#/mascotas">Administrar</a>')}</div>`;
   }],
@@ -126,11 +126,11 @@ V.dueno = {
     const f = filtro.fecha || D.hoy(s);
     const m = mis.find((x) => x.id === filtro.mascota) || mis[0];
     const os = D.ofertas(s, f, m.especie);
-    return `${cab("Reservar guardería", "Precio final por jornada. El cupo se aparta 15 minutos mientras pagas.")}
+    return `${cab("Reservar guardería", `Lleva a ${m.nombre} hasta una casa. Cada ventana encendida es un cupo libre.`)}
       <section class="panel"><div class="calc"><label>Mascota<select id="f-mascota" data-filtro="mascota">${mis.map((x) => `<option value="${x.id}" ${x === m ? "selected" : ""}>${esc(x.nombre)}</option>`).join("")}</select></label>
       <label>Fecha<input id="f-fecha" type="date" data-filtro="fecha" min="${D.hoy(s)}" value="${f}"></label><label>Ciudad<select id="f-ciudad"><option>Quevedo</option></select></label></div></section>
-      ${os.length ? `<div class="rejilla">${os.map((o, i) => `<article class="panel oferta">${escena(i % 2 ? [["gato", "#d8a35d"], ["perro", "#8a6a4e"]] : [["perro", "#e0c097"], ["perro", "#6d5443"]])}<div><h2>${esc(o.sede.nombre)}</h2><p class="suave">${esc(o.sede.direccion)}, ${esc(o.sede.ciudad)}<br>${esc(o.servicio.nombre)} · ${o.franja.inicio} a ${o.franja.fin}</p>
-        <div class="cab"><span class="precio">${dinero(o.servicio.precio)}</span>${o.libres ? chip(o.libres === 1 ? "Último cupo" : `${o.libres} cupos`, o.libres === 1 ? "esp" : "ok") : chip("Sin cupos", "mal")}</div>${btn("reservar", o.libres ? `Reservar para ${m.nombre}` : "Pedir cupo", { id: o.franja.id, x: `${o.servicio.id}|${m.id}`, cls: "pri" })}</div></article>`).join("")}</div>` : panel("Sin guarderías para ese día", vacio("Prueba con otra fecha. Mostramos solo sedes habilitadas que reciben a tu mascota."))}`;
+      ${os.length ? `<div class="rejilla">${os.map((o, i) => `<article class="panel oferta" data-casa>${casa(o.franja.capacidad, o.libres, i)}<div><h2>${esc(o.sede.nombre)}</h2><p class="suave">${esc(o.sede.direccion)}, ${esc(o.sede.ciudad)}<br>${esc(o.servicio.nombre)} · ${o.franja.inicio} a ${o.franja.fin}</p>
+        <div class="cab"><span class="precio">${dinero(o.servicio.precio)}</span>${o.libres ? chip(o.libres === 1 ? "Último cupo" : `${o.libres} cupos`, o.libres === 1 ? "esp" : "ok") : chip("Sin cupos", "mal")}</div>${btn("reservar", o.libres ? `Reservar para ${m.nombre}` : "Pedir cupo", { id: o.franja.id, x: `${o.servicio.id}|${m.id}`, cls: "pri" })}</div></article>`).join("")}</div><div class="muelle"><div class="ficha" data-llevar>${cara(m, "grande")}</div><p><b>Arrastra a ${esc(m.nombre)}</b><br><span class="suave chico">El cupo se aparta 15 minutos mientras pagas.</span></p></div>` : panel("Sin guarderías para ese día", vacio("Prueba con otra fecha. Mostramos solo sedes habilitadas que reciben a tu mascota."))}`;
   }],
   reservas: ["Mis reservas", "agenda", (id) => {
     if (!id) {
@@ -142,7 +142,8 @@ V.dueno = {
     const devs = p ? s.reembolsos.filter((x) => x.pagoId === p.id) : [];
     const acc = [e === "retenida" && btn("pagar", `Pagar ${dinero(r.precio)}`, { id, cls: "pri" }), ["retenida", "confirmada"].includes(e) && r.cancelacion?.estado !== "pendiente" && btn("cancelar", "Cancelar reserva", { id, cls: "peligro" }),
       e === "completada" && !r.valoracion && btn("valorar", "Calificar jornada", { id, cls: "pri" }), btn("caso", "Pedir ayuda", { id })].filter(Boolean).join("");
-    return `${cab(`${mascota(r).nombre} en ${sede(r).nombre}`, `${fecha(f.fecha)}, ${f.inicio} a ${f.fin} · ${r.codigo}`, acc)}
+    return `${titular(mascota(r), cab(`${mascota(r).nombre} en ${sede(r).nombre}`, `${fecha(f.fecha)}, ${f.inicio} a ${f.fin} · ${r.codigo}`, acc))}
+      ${rep ? dia(rep, mascota(r), momentos(rep)) : ""}
       ${e === "retenida" ? `<p class="nota esp">Cupo apartado. Te quedan <b data-vence="${r.venceEn}"></b> para pagar.</p>` : ""}
       ${e === "vencida" ? `<p class="nota mal">El tiempo para pagar terminó y el cupo se liberó.${p?.estado === "capturado" ? " Tu pago llegó tarde: Finanzas lo está revisando." : ""}</p>` : ""}
       ${r.cancelacion ? `<p class="nota ${r.cancelacion.estado === "rechazada" ? "mal" : "esp"}"><b>Cancelación ${esc(r.cancelacion.estado)}.</b> ${esc(r.cancelacion.respuesta || "Atención la está revisando. Tu cupo se mantiene mientras tanto.")}</p>` : ""}
@@ -183,8 +184,9 @@ V.cuidador = {
 function detalleJornada(id) {
   const r = D.verReserva(s, yo(), id); const m = mascota(r); const rep = s.reportes.find((x) => x.reservaId === id);
   const borrador = rep && !rep.publicadoEn; const falta = rep ? D.faltantes(rep) : [];
-  const acc = [r.estado === "confirmada" && btn("recibir", "Registrar llegada", { id, cls: "pri" }), r.estado === "en_curso" && btn("actividad", "Registrar actividad", { id, cls: "pri" }), r.estado === "en_curso" && btn("entregar", "Registrar salida", { id })].filter(Boolean).join("");
-  return `${cab(m.nombre, `${r.servicio} · ${fecha(franja(r).fecha)} · ${r.codigo}`, acc)}
+  const acc = [r.estado === "confirmada" && btn("recibir", "Registrar llegada", { id, cls: "pri" }), r.estado === "en_curso" && btn("entregar", "Registrar salida", { id, cls: "pri" })].filter(Boolean).join("");
+  return `${titular(m, cab(m.nombre, `${r.servicio} · ${fecha(franja(r).fecha)} · ${r.codigo}`, acc))}
+    ${r.estado === "en_curso" ? panel("¿Qué hace ahora?", `<div class="toques">${D.ACTIVIDADES.map((x, i) => `<button type="button" data-a="actividad" data-id="${id}" data-x="${x}">${ico(["plato", "huella", "luna", "pelota", "gota", "ojo"][i])}${x}</button>`).join("")}</div>`) : ""}
     <div class="dos"><div class="columna">${!rep ? panel("Antes de recibir", "<p>Confirma que es la mascota de la reserva y lee sus indicaciones. Al registrar la llegada empieza la jornada.</p>") : ""}
     ${rep ? panel("Reporte para el dueño", `${rep.publicadoEn ? `<p>${esc(rep.resumen)}</p>${versiones(rep)}` : `<label for="resumen">Resumen del día<textarea id="resumen" placeholder="Cómo comió, descansó y se sintió">${esc(rep.resumen)}</textarea></label>`}
       <div class="fotos">${rep.fotos.map((f) => `<figure>${foto(f)}<figcaption>${f.verificadaEn ? "Foto verificada" : "Sin verificar"}${borrador ? btn("quitarFoto", "Quitar", { id, x: f.id, cls: "mini" }) : ""}</figcaption></figure>`).join("")}</div>
@@ -198,6 +200,7 @@ V.sede = {
   cupos: ["Cupos", "agenda", () => {
     const fs = s.franjas.filter((f) => misSedes().includes(f.sedeId) && f.fecha >= D.hoy(s)).sort((a, b) => (a.fecha + a.recurso).localeCompare(b.fecha + b.recurso));
     return cab("Cupos y horarios", "Publica solo la capacidad que puedes atender.", btn("franja", "Publicar franja", { cls: "pri" }))
+      + [...new Set(fs.map((f) => f.recurso))].map((x, i) => panel(x, `<div class="hilera" tabindex="0" role="group" aria-label="Próximos días en ${esc(x)}">${fs.filter((f) => f.recurso === x).slice(0, 7).map((f) => { const l = D.libres(s, f); return `<div><b>${fecha(f.fecha)}</b>${casa(f.capacidad, l, i)}<span class="chico suave">${l} de ${f.capacidad} libres</span><div class="acciones"><button type="button" class="btn mini" data-a="cupo" data-id="${f.id}" data-x="-1" aria-label="Quitar un cupo, ${fecha(f.fecha)}">−</button><button type="button" class="btn mini" data-a="cupo" data-id="${f.id}" data-x="1" aria-label="Agregar un cupo, ${fecha(f.fecha)}">+</button></div></div>`; }).join("")}</div>`)).join("")
       + panel("Próximas franjas", tabla(["Fecha", "Espacio", "Horario", "Ocupación", ""], fs.map((f) => [fecha(f.fecha), esc(f.recurso), `${f.inicio} a ${f.fin}`, barra("", D.ocupadas(s, f.id), f.capacidad), btn("capacidad", "Cambiar cupos", { id: f.id, cls: "mini" })])));
   }],
   servicios: ["Precios", "dinero", () => cab("Servicios y precios", "Un precio nuevo vale para las próximas reservas. Las ya tomadas conservan el suyo.", btn("servicio", "Agregar servicio", { cls: "pri" }))
@@ -217,7 +220,7 @@ V.operaciones = {
     const pend = s.reservas.filter((r) => ["en_plazo", "vencido"].includes(D.estadoReporte(s, r)));
     const hoy = s.franjas.filter((f) => f.fecha === D.hoy(s));
     return cab("Seguimiento del día") + `<div class="dos">${panel("Reportes sin publicar", tabla(["Mascota", "Sede", "Salida", "Estado"], pend.map((r) => [esc(mascota(r).nombre), esc(sede(r).nombre), cuando(r.completadaEn), chipRep(r)]), "Todos los reportes están publicados."))}
-      ${panel("Ocupación de hoy", hoy.map((f) => barra(`${sede(f).nombre}, ${f.recurso}`, D.ocupadas(s, f.id), f.capacidad)).join(""))}</div>
+      ${panel("Ocupación de hoy", `<div class="hilera" tabindex="0" role="group" aria-label="Sedes">${hoy.map((f, i) => `<div><b>${esc(sede(f).nombre)}</b>${casa(f.capacidad, D.libres(s, f), i)}<span class="chico suave">${esc(f.recurso)}: ${D.ocupadas(s, f.id)} de ${f.capacidad} en uso</span></div>`).join("")}</div>`)}</div>
       <div class="dos">${panel("Solicitudes sin cupo", tabla(["Sede", "Fecha pedida", "Cuándo"], s.sinCupo.map((x) => [esc(sede(x).nombre), fecha(franja(x).fecha), cuando(x.en)]), "Nadie se ha quedado sin cupo."))}
       ${panel("Origen de clientes", tabla(["Canal", "Clientes con primera jornada"], Object.entries(Object.groupBy(s.origenes, (o) => o.canal)).map(([k, v]) => [esc(k), String(v.length)])))}</div>`;
   }],
@@ -268,7 +271,7 @@ function tablero(conCalculadora) {
   const i = D.indicadores(s);
   return cab(conCalculadora ? "Resultados del piloto" : "Indicadores", "Calculado con los datos de este navegador, que son de ejemplo.")
     + cifras([[porc(i.usados, i.ofrecidos), `Ocupación: ${i.usados} de ${i.ofrecidos} cupos`], [porc(i.reportesATiempo, i.reportesMedidos), `Reportes a tiempo: ${i.reportesATiempo} de ${i.reportesMedidos}`], [i.medibles ? dinero(i.margen / i.medibles) : "Sin datos", `Margen medio, en ${i.medibles} de ${i.completas} jornadas con costo`], [porc(i.repiten, i.cohorte), `Repiten en 30 días: ${i.repiten} de ${i.cohorte} clientes medibles`]])
-    + (conCalculadora ? panel("¿Cuántas reservas hacen falta?", `<div class="calc" id="calc">${[["precio", "Precio (USD)", 12], ["comision", "Comisión (%)", 15], ["pasarela", "Pasarela (%)", 5.75], ["variable", "Atención y ajustes (USD)", 0.38], ["fijo", "Costo fijo al mes (USD)", 185.18], ["cupos", "Cupos al mes", 264]].map(([n, t, v]) => `<label>${t}<input id="c-${n}" type="number" step="any" min="0" value="${v}"></label>`).join("")}</div><div id="calc-res" class="nota" aria-live="polite"></div>`) : "")
+    + (conCalculadora ? panel("¿Cuántas reservas hacen falta?", `<div class="calc" id="calc">${[["precio", "Precio (USD)", 12], ["comision", "Comisión (%)", 15], ["pasarela", "Pasarela (%)", 5.75], ["variable", "Atención y ajustes (USD)", 0.38], ["fijo", "Costo fijo al mes (USD)", 185.18], ["cupos", "Cupos al mes", 264]].map(([n, t, v]) => `<label>${t}<input id="c-${n}" type="number" step="any" min="0" value="${v}"></label>`).join("")}</div><div id="calc-res" class="nota" aria-live="polite"></div><label for="c-esperadas">Mueve el punto: reservas que esperas al mes<input id="c-esperadas" type="range" min="0" max="600" value="180"></label><p><b id="recta-res"></b></p><div id="recta"></div>`) : "")
     + panel("Ocupación por sede, hasta hoy", s.sedes.filter((x) => x.estado !== "en_revision").map((x) => { const fs = s.franjas.filter((f) => f.sedeId === x.id && f.fecha <= D.hoy(s)); return barra(x.nombre, fs.reduce((t, f) => t + D.ocupadas(s, f.id), 0), fs.reduce((t, f) => t + f.capacidad, 0)); }).join(""));
 }
 function calcular() {
@@ -277,6 +280,7 @@ function calcular() {
   const { aporte, reservas } = D.equilibrio(v);
   $("calc-res").innerHTML = reservas == null ? "<b>No hay punto de equilibrio</b> con estos valores: cada reserva deja pérdida o cero."
     : `<b class="precio">${reservas} reservas al mes</b><br>Cada una aporta ${aporte.toLocaleString("es-EC", { style: "currency", currency: "USD" })}. ${v.cupos >= reservas ? `Equivale al ${(reservas / v.cupos * 100).toLocaleString("es-EC", { maximumFractionDigits: 1 })} % de los cupos.` : "Los cupos no alcanzan para llegar a ese número."}`;
+  rectaEquilibrio(v, aporte, reservas);
 }
 V.direccion = {
   resultados: ["Resultados", "grafico", () => tablero(true)],
@@ -321,6 +325,7 @@ const enviarAviso = (st, p, extra = {}) => D.procesarAviso(st, { eventoId: D.id(
 const A = {
   entrar: (id) => { $("aviso").textContent = ""; sessionStorage.setItem("huellitas-yo", id); location.hash = "#/"; pintar(); },
   salir: () => { sessionStorage.removeItem("huellitas-yo"); location.hash = "#/"; pintar(); },
+  animar: () => { localStorage.setItem("huellitas-animar", quieto() ? "si" : "no"); marcarQuieto(); pintar(); },
   reiniciar: () => pedir("Reiniciar los datos de ejemplo", [], "Borrar y reiniciar", () => { s = datosEjemplo(); }, { intro: "<p>Se borra todo lo que registraste en este navegador, incluidas las fotos.</p>", listo: "Datos de ejemplo restaurados." }),
   registro: () => pedir("Crear cuenta de dueño", [{ n: "nombre", l: "Nombre y apellido" }, { n: "correo", l: "Correo", t: "email", ayuda: "Usa un correo de prueba: esta versión guarda los datos solo en tu navegador." }, { n: "canal", l: "¿Cómo nos conociste?", t: "sel", req: false, o: [["", "Prefiero no decir"], "Recomendación", "Instagram", "Facebook", "Guardería", "Otro"] }, { n: "consentimiento", l: "Acepto que mis datos y los de mi mascota se usen para reservar, cuidar y cobrar el servicio.", t: "check" }], "Crear cuenta",
     (st, v) => { sessionStorage.setItem("huellitas-yo", D.registrarCuenta(st, v).id); }, { listo: "Cuenta creada. Registra a tu mascota para reservar." }),
@@ -342,7 +347,7 @@ const A = {
   resolverCancelacion: (id) => pedir("Resolver cancelación", [{ n: "d", l: "Decisión", t: "sel", o: [["1", "Aprobar y liberar el cupo"], ["", "Rechazar y mantener la reserva"]] }, { n: "r", l: "Respuesta para el dueño", t: "area" }], "Guardar decisión", (st, v) => D.resolverCancelacion(st, yo(), id, !!v.d, v.r), { listo: "Cancelación resuelta." }),
   // Cuidado
   recibir: (id) => directo((st) => { D.recibir(st, yo(), id); }, "Llegada registrada."),
-  actividad: (id) => pedir("Registrar actividad", [{ n: "tipo", l: "Actividad", t: "sel", o: D.ACTIVIDADES }, { n: "hora", l: "Hora", t: "time", v: hora(D.ahora(s)) }, { n: "detalle", l: "Observación", t: "area", req: false }], "Registrar", (st, v) => { conResumen(st, id); D.registrarActividad(st, yo(), id, v); }, { listo: "Actividad registrada." }),
+  actividad: (id, x) => pedir("Registrar actividad", [{ n: "tipo", l: "Actividad", t: "sel", v: x, o: D.ACTIVIDADES }, { n: "hora", l: "Hora", t: "time", v: hora(D.ahora(s)) }, { n: "detalle", l: "Observación", t: "area", req: false }], "Registrar", (st, v) => { conResumen(st, id); D.registrarActividad(st, yo(), id, v); }, { listo: "Actividad registrada." }),
   resumen: (id) => directo((st) => conResumen(st, id), "Borrador guardado."),
   quitarFoto: (id, x) => directo((st) => { conResumen(st, id); D.quitarFoto(st, yo(), id, x); }, "Foto quitada."),
   publicar: (id) => { hacer((st) => conResumen(st, id)); directo((st) => { D.publicarReporte(st, yo(), id); }, "Reporte publicado. El dueño ya puede verlo."); },
@@ -350,6 +355,7 @@ const A = {
   corregir: (id) => pedir("Corregir reporte", [{ n: "r", l: "Resumen", t: "area", v: s.reportes.find((x) => x.reservaId === id).resumen }, { n: "m", l: "Motivo de la corrección" }], "Publicar corrección", (st, v) => D.corregirReporte(st, yo(), id, v.r, v.m), { intro: "<p>La versión anterior se conserva y el dueño puede verla.</p>", listo: "Corrección publicada." }),
   // Sede y red
   franja: () => pedir("Publicar franja", [selSede(), { n: "recurso", l: "Espacio", t: "sel", o: [...new Set(s.servicios.filter((v) => misSedes().includes(v.sedeId)).map((v) => v.recurso))] }, { n: "fecha", l: "Fecha", t: "date", v: D.hoy(s), x: `min="${D.hoy(s)}"` }, { n: "inicio", l: "Entrada desde", t: "time", v: "08:00" }, { n: "fin", l: "Salida hasta", t: "time", v: "18:00" }, { n: "capacidad", l: "Cupos", t: "number", v: "6" }], "Publicar", (st, v) => { D.publicarFranja(st, yo(), v); }, { listo: "Franja publicada." }),
+  cupo: (id, x) => directo((st) => { const f = st.franjas.find((y) => y.id === id); D.publicarFranja(st, yo(), { id, sedeId: f.sedeId, capacidad: f.capacidad + Number(x) }); }),
   capacidad: (id) => { const f = uno("franjas", id); pedir(`Cupos del ${fecha(f.fecha)}`, [{ n: "capacidad", l: "Cupos", t: "number", v: f.capacidad }], "Guardar", (st, v) => { D.publicarFranja(st, yo(), { id, sedeId: f.sedeId, ...v }); }, { listo: "Cupos actualizados." }); },
   servicio: (id) => { const v = id ? uno("servicios", id) : { especies: ["perro"] }; pedir(id ? "Editar servicio" : "Agregar servicio", [selSede(v.sedeId), { n: "nombre", l: "Nombre", v: v.nombre }, { n: "recurso", l: "Espacio que usa", v: v.recurso, ayuda: "Los servicios con el mismo espacio comparten cupos." }, { n: "especie", l: "Recibe", t: "sel", v: v.especies.length > 1 ? "ambas" : v.especies[0], o: [["perro", "Perros"], ["gato", "Gatos"], ["ambas", "Perros y gatos"]] }, { n: "precio", l: "Precio por jornada (USD)", t: "number", v: v.precio ? v.precio / 100 : "", x: 'step="0.01"' }, { n: "condiciones", l: "Condiciones", t: "area", v: v.condiciones }], "Guardar", (st, x) => D.guardarServicio(st, yo(), { ...x, id })); },
   personal: () => pedir("Asignar cuidador", [selSede(), { n: "correo", l: "Correo del cuidador", t: "email", ayuda: "En el ejemplo puedes usar lucia@ejemplo.test." }], "Asignar", (st, v) => D.asignarPersonal(st, yo(), v), { listo: "Cuidador asignado." }),
@@ -404,10 +410,10 @@ async function subirFoto(el) {
 const filtro = {};
 function entrada() {
   const vigentes = s.cuentas.filter((c) => !c.venceEl || c.venceEl >= D.hoy(s));
-  return `<div class="entrada"><section class="portada"><div><p class="logo">${LOGO} Huellitas al Día</p></div><div><h1>Tu mascota, bien cuidada. Tú, al tanto.</h1><p>Reserva guardería en Quevedo y recibe el reporte del día con fotos.</p></div>${escena([["gato", "#7d8794"], ["perro", "#c98a4b"]])}</section>
+  return `<div class="entrada"><section class="portada"><div><p class="logo">${LOGO} Huellitas al Día</p></div><div><h1>Tu mascota, bien cuidada. Tú, al tanto.</h1><p>Reserva guardería en Quevedo y recibe el reporte del día con fotos.</p></div>${escena([["gato", "#7d8794"], ["perro", "#c98a4b"]], true)}</section>
     <main id="principal" class="perfiles" tabindex="-1"><div><h2>Entra con un perfil de ejemplo</h2><p class="suave">Demostración con personas y guarderías ficticias. Por eso no pide contraseña.</p></div>
     <div>${vigentes.map((c) => `<button type="button" class="perfil" data-a="entrar" data-id="${esc(c.id)}"><span class="inicial" aria-hidden="true">${esc(c.nombre[0])}</span><span><b>${esc(c.nombre)}</b><span class="suave">${esc(ROL[c.rol])}</span></span><span aria-hidden="true">›</span></button>`).join("")}</div>
-    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}${btn("reiniciar", "Reiniciar datos")}</div></main></div>`;
+    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}${btn("reiniciar", "Reiniciar datos")}${btn("animar", quieto() ? "Activar animaciones" : "Quitar animaciones")}</div></main></div>`;
 }
 let rutaPrevia;
 function pintar() {
@@ -422,15 +428,22 @@ function pintar() {
     if (u.rol === "dueno" && ruta === "reservas" && id && s.reportes.some((r) => r.reservaId === id && r.publicadoEn && !r.consultadoEn)) hacer((st) => D.marcarConsulta(st, u, id));
     cuerpo = vistas[ruta][2](vistas[v] ? id : undefined);
   } catch (e) { cuerpo = cab("No se puede mostrar") + `<p class="nota mal">${esc(e.message)}</p><div><a class="btn" href="#/">Volver al inicio</a></div>`; }
+  const foco = document.activeElement?.closest?.("[data-a]")?.dataset;
+  const corridas = [...document.querySelectorAll(".hilera")].map((x) => x.scrollLeft);
   const actual = ruta === "jornada" && u.rol === "sede" ? "reservas" : ruta;
   $("app").innerHTML = `<div class="app"><aside class="lado"><a class="logo" href="#/">${LOGO}<span>Huellitas al Día</span></a><nav class="menu" aria-label="Principal">${Object.entries(vistas).filter(([, x]) => x[0]).map(([k, x]) => `<a href="#/${k}" ${k === actual ? 'aria-current="page"' : ""}>${ico(x[1])}${x[0]}</a>`).join("")}</nav>
     <div class="cuenta"><span><b>${esc(u.nombre)}</b><br>${esc(ROL[u.rol])}</span><button type="button" data-a="salir">Cambiar perfil</button></div></aside>
-    <div><div class="demo"><span>Demostración: datos ficticios guardados solo en este navegador.</span><button type="button" data-a="reiniciar">Reiniciar datos</button></div><main id="principal" tabindex="-1">${cuerpo}</main></div></div>`;
+    <div><div class="demo"><span>Demostración: datos ficticios guardados solo en este navegador.</span><span class="acciones"><button type="button" data-a="animar">${quieto() ? "Activar" : "Quitar"} animaciones</button><button type="button" data-a="reiniciar">Reiniciar datos</button></span></div><main id="principal" tabindex="-1">${cuerpo}</main></div></div>`;
   document.title = `${vistas[ruta][0] || "Jornada"} · Huellitas al Día`;
   const clave = `${u.id}${location.hash}`;
   if (rutaPrevia && rutaPrevia !== clave) { scrollTo(0, 0); $("principal").focus({ preventScroll: true }); }
+  else if (rutaPrevia) {
+    document.querySelectorAll(".hilera").forEach((x, i) => { x.scrollLeft = corridas[i] || 0; });
+    if (foco) [...document.querySelectorAll("[data-a]")].find((b) => b.dataset.a === foco.a && b.dataset.id === foco.id && b.dataset.x === foco.x)?.focus({ preventScroll: true });
+  }
   rutaPrevia = clave;
   reloj(); calcular();
+  if ($("dia-rango")) { pararDia(); ponerDia(Number($("dia-rango").value)); }
 }
 function reloj() {
   const el = document.querySelector("[data-vence]");
@@ -441,6 +454,9 @@ function reloj() {
 }
 
 document.addEventListener("click", (e) => {
+  // La cara de la fila pulsada viaja hasta la pantalla siguiente.
+  const cr = e.target.closest("a.fila")?.querySelector(".cara");
+  if (cr) { document.querySelectorAll(".foco").forEach((x) => x.classList.remove("foco")); cr.classList.add("foco"); }
   if (e.target.closest("[data-cerrar]")) return $("dialogo").close();
   if (e.target.closest(".salto")) { e.preventDefault(); return $("principal").focus(); }
   const b = e.target.closest("[data-a]");
@@ -452,8 +468,8 @@ document.addEventListener("change", (e) => {
   if (f) { filtro[f] = e.target.value; const id = e.target.id; pintar(); $(id)?.focus(); }
   if (x) subirFoto(e.target);
 });
-document.addEventListener("input", (e) => { if (e.target.closest("#calc")) calcular(); });
-addEventListener("hashchange", pintar);
+document.addEventListener("input", (e) => { if (e.target.closest("#calc, #c-esperadas")) calcular(); });
+addEventListener("hashchange", () => (document.startViewTransition && !quieto() ? document.startViewTransition(pintar) : pintar()));
 // Otra pestaña cambió los datos: se actualiza, salvo que haya algo a medio escribir.
 addEventListener("storage", (e) => { if (e.key === CLAVE && !$("dialogo").open && !$("resumen")) pintar(); });
 setInterval(reloj, 1000);

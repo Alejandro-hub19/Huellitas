@@ -2,6 +2,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../huellitas/dominio.js");
+const Vivo = require("../huellitas/vivo.js");
 const ejemplo = require("../huellitas/ejemplo.js");
 
 const nuevo = () => {
@@ -159,4 +160,14 @@ test("despliegue: bloquea pruebas fallidas y producción sin restauración", () 
   D.registrarRestauracion(s, u("tec"), { copia: "c", rto: "2", rpo: "12", completa: true });
   D.promover(s, u("tec"), "cb1", "ok");
   assert.equal(s.cambios[0].ambiente, "Producción");
+});
+
+test("vivo: ventanas, cielo y último momento registrado", () => {
+  assert.deepEqual(Vivo.ventanas(3, 1), ["ocupada", "ocupada", "libre"]);
+  assert.deepEqual(Vivo.ventanas(0, 0), []);
+  assert.equal(Vivo.ventanas(30, 1).filter((x) => x === "libre").length, 1);
+  assert.deepEqual([Vivo.cielo(3), Vivo.cielo(10), Vivo.cielo(23)], ["#33406e", "#c9e9ee", "#2b3560"]);
+  const ms = [{ en: 0 }, { en: 60 * D.MIN }];
+  assert.equal(Vivo.momentoEn(ms, 59 * D.MIN).m, ms[0]);
+  assert.deepEqual(Vivo.momentoEn(ms, 60 * D.MIN), { m: ms[1], reciente: true });
 });

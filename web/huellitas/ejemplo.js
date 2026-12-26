@@ -68,7 +68,7 @@ const datosEjemplo = (D = Dominio) => {
     const pub = publicado ? r.completadaEn - 20 * D.MIN : null;
     s.reportes.push({ id: `rep-${r.id}`, reservaId: r.id, cuidadorId: "u-diego", fecha: f.fecha, recibidaEn: llegada, recibidaPor: "Diego Loor",
       entregadaEn: r.completadaEn || null, entregadaPor: r.completadaEn ? "Diego Loor" : "", entregadaA: r.completadaEn ? s.cuentas.find((c) => c.id === r.duenoId).nombre : "",
-      actividades: actividades.map(([tipo, detalle], i) => ({ id: `${r.id}-a${i}`, tipo, detalle, en: llegada + (35 + i * 50) * D.MIN, autor: "Diego Loor" })),
+      actividades: actividades.map(([tipo, detalle], i) => ({ id: `${r.id}-a${i}`, tipo, detalle, en: llegada + (publicado ? 60 + i * 110 : 35 + i * 50) * D.MIN, autor: "Diego Loor" })),
       fotos: resumen || r.estado === "en_curso" ? [{ id: `${r.id}-f`, src: `escena:${m.especie}:${m.color}`, verificadaEn: llegada + 60 * D.MIN }] : [],
       resumen, publicadoEn: pub, avisadoEn: pub, consultadoEn: publicado && r.id !== "r3" ? pub : null, versiones: [] });
   };
@@ -77,7 +77,7 @@ const datosEjemplo = (D = Dominio) => {
   reporte(reserva(2, "m-canela", "f-rio-20", "completada", { costoAtencion: 19 }), { resumen: "Comió completo y durmió una siesta larga.", publicado: true });
   reporte(reserva(3, "m-michi", "f-sala-2", "completada", { costoAtencion: 28 }), {
     resumen: "Michi estuvo tranquilo todo el día. Comió bien y pasó la tarde en la repisa junto a la ventana.", publicado: true,
-    actividades: [["Alimentación", "Terminó su porción."], ["Juego", "Diez minutos con la pluma."], ["Descanso", "Durmió junto a la ventana."]] });
+    actividades: [["Alimentación", "Terminó su porción."], ["Juego", "Diez minutos con la pluma."], ["Aseo", "Cepillado corto."], ["Descanso", "Durmió junto a la ventana."], ["Alimentación", "Media porción de la tarde."]] });
   reporte(reserva(4, "m-toby", "f-rio-1", "completada"), { actividades: [["Paseo", "Vuelta corta por el patio."]] });
   s.extracto.find((e) => e.id === "ex4").importe = 1100; // diferencia del ejemplo de RF-31
   s.extracto.push({ ...s.extracto.find((e) => e.id === "ex3"), id: "ex3b" });
