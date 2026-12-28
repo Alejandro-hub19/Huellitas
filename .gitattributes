@@ -1,2 +1,3 @@
 # Guardar todo con saltos de línea LF para que los contenedores Linux lean bien los archivos
 * text=auto eol=lf
+*.cmd text eol=crlf

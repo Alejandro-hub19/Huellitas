@@ -110,6 +110,13 @@ Como cuidador autorizado, quiero corregir un reporte publicado para rectificar u
 - **RF-22**: registrar hora de salida, responsable y quien recibe; completar la reserva y señalar si falta el reporte.
 - **RF-23**: corregir conservando la versión anterior, el autor, el motivo y la hora.
 
+### Propuestas fuera del informe
+
+Están en la demostración y necesitan el acuerdo del equipo antes de pasar a los servicios.
+
+- **Seguimiento en vivo**: durante la jornada el dueño ve el tipo y la hora de cada actividad. Las observaciones y las fotos siguen esperando al reporte publicado (RF-20 y RF-21).
+- **Historia del día**: presenta el reporte ya publicado en unos 20 segundos. No agrega datos ni cambia quién puede verlos.
+
 ### Entidades
 
 Jornada, actividad, foto, reporte y versión del reporte. El detalle y los cambios al esquema están en [data-model.md](data-model.md).
@@ -126,4 +133,5 @@ Jornada, actividad, foto, reporte y versión del reporte. El detalle y los cambi
 1. **Plazo del reporte**: el informe no lo fija. La interfaz usa 2 horas desde la salida como valor de prueba.
 2. **Formatos y tamaño de foto**: la interfaz admite JPG, PNG y WebP de hasta 10 MB como valor de prueba.
 3. **Conservación de las fotos**: falta definir cuánto tiempo se guardan.
-4. **Entrega a un tercero**: falta decidir si el dueño debe autorizar antes a quien retira.
+4. **Seguimiento en vivo**: falta saber si las guarderías aceptan que el dueño vea cada actividad al momento.
+5. **Entrega a un tercero**: falta decidir si el dueño debe autorizar antes a quien retira.

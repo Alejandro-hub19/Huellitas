@@ -13,7 +13,8 @@ const Dominio = (() => {
   const CUIDADO = ["cuidador", "sede"];
   const ACTIVIDADES = ["Alimentación", "Paseo", "Descanso", "Juego", "Aseo", "Observación"];
 
-  const id = () => crypto.randomUUID();
+  // randomUUID no existe si la página se abre por http con una dirección de red.
+  const id = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   const ahora = (s) => Date.now() + (s.desfase || 0);
   const fechaLocal = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
   const hoy = (s) => fechaLocal(ahora(s));
@@ -54,6 +55,16 @@ const Dominio = (() => {
     const permitido = r && rep && a.rol !== "finanzas" && veReserva(s, a, r)
       && (rep.publicadoEn || CUIDADO.includes(a.rol));
     return permitido ? rep : error("El reporte no está disponible para tu cuenta.");
+  }
+
+  // Durante la jornada el dueño ve qué hace su mascota y desde cuándo.
+  // Las notas y las fotos esperan al reporte (RF-20).
+  function enVivo(s, a, rid) {
+    exige(a, "dueno");
+    const r = verReserva(s, a, rid);
+    const rep = s.reportes.find((x) => x.reservaId === rid);
+    if (r.estado !== "en_curso" || !rep) return [];
+    return [{ en: rep.recibidaEn, tipo: "Llegada" }, ...rep.actividades.map(({ en, tipo }) => ({ en, tipo }))].sort((x, y) => x.en - y.en);
   }
 
   // ---------------- Clientes y mascotas (CLI) ----------------
@@ -125,7 +136,8 @@ const Dominio = (() => {
 
   // ---------------- Reservas y cupos (RES) ----------------
   const retencionViva = (s, r) => r.estado === "retenida" && r.venceEn > ahora(s);
-  const ocupadas = (s, franjaId) => s.reservas.filter((r) => r.franjaId === franjaId
+  // Con los servicios, `agenda` ya trae la cuenta: el dueño no ve las reservas de los demás.
+  const ocupadas = (s, franjaId) => s.franjas.find((f) => f.id === franjaId)?.ocupados ?? s.reservas.filter((r) => r.franjaId === franjaId
     && (retencionViva(s, r) || ["confirmada", "en_curso", "completada"].includes(r.estado))).length;
   const libres = (s, f) => Math.max(0, f.capacidad - ocupadas(s, f.id));
 
@@ -171,7 +183,7 @@ const Dominio = (() => {
     .flatMap((franja) => s.servicios
       .filter((v) => v.sedeId === franja.sedeId && v.recurso === franja.recurso && v.especies.includes(especie))
       .map((servicio) => ({ franja, servicio, sede: s.sedes.find((x) => x.id === franja.sedeId), libres: libres(s, franja) })))
-    .filter((o) => o.sede.estado === "activa");
+    .filter((o) => o.sede?.estado === "activa"); // una sede en pausa puede no venir en la lista
 
   function solicitarReserva(s, a, d) {
     exige(a, "dueno");
@@ -652,7 +664,7 @@ const Dominio = (() => {
   }
 
   return {
-    MIN, ACTIVIDADES, PRUEBAS, REGLAS, PLAZO_REPORTE_MIN, id, ahora, hoy, fechaLocal, instante, asignado, verReserva, verReporte,
+    MIN, ACTIVIDADES, PRUEBAS, REGLAS, PLAZO_REPORTE_MIN, id, ahora, hoy, fechaLocal, instante, asignado, verReserva, verReporte, enVivo,
     registrarCuenta, guardarMascota, altaAliado, cambiarSede, asignarPersonal, retirarPersonal,
     ocupadas, libres, retencionViva, publicarFranja, guardarServicio, ofertas, solicitarReserva, liberarVencidas, pedirCancelacion, resolverCancelacion,
     pagoDe, iniciarPago, procesarAviso, devuelto, pedirReembolso, cerrarReembolso,

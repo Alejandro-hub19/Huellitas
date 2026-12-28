@@ -1,6 +1,8 @@
 // =====================================================================
 // Huellitas al Día: pantallas. Las reglas están en dominio.js.
-// Los datos viven en este navegador (localStorage); no se envía nada.
+// Los datos viven en este navegador (localStorage), en la sala de
+// web/servidor.js cuando se conectan varios teléfonos, o en los servicios
+// reales (docker-compose.huellitas.yml).
 // =====================================================================
 const D = Dominio;
 const CLAVE = "huellitas-demo-v1";
@@ -13,20 +15,33 @@ const cuando = (ms) => `${fecha(D.fechaLocal(ms))}, ${hora(ms)}`;
 const porc = (a, b) => (b ? `${Math.round((a / b) * 100)} %` : "Sin datos");
 
 // ---------------- Estado ----------------
-let s;
+let s; let leido; // `leido` es el texto del que salió `s`: si no cambió, no se vuelve a leer
+const sala = document.documentElement.hasAttribute("data-vivo") ? conectarSala({ alCambiar: () => refrescar(), alFallar: (m) => avisar(m, true) }) : null;
+const servicios = document.documentElement.hasAttribute("data-servicios") ? Servicios.conectar({ alCambiar: () => refrescar() }) : null;
+if (servicios) Object.assign(D, servicios.reglas);
 function cargar() {
-  try { s = JSON.parse(localStorage.getItem(CLAVE)) || datosEjemplo(); } catch { s = datosEjemplo(); }
+  if (servicios) { s = servicios.estado(); return; }
+  const t = sala ? sala.texto() : localStorage.getItem(CLAVE);
+  if (s && t === leido) return;
+  try { s = JSON.parse(t) || datosEjemplo(); } catch { s = datosEjemplo(); }
+  leido = t;
 }
-function guardar() {
-  try { localStorage.setItem(CLAVE, JSON.stringify(s)); }
-  catch { throw new Error("No queda espacio en este navegador. Quita alguna foto o reinicia los datos de ejemplo."); }
+function guardar(fn) {
+  const t = JSON.stringify(s);
+  if (sala) sala.guardar(t, (previo) => { s = JSON.parse(previo); leido = undefined; fn(s); return JSON.stringify(s); });
+  else try { localStorage.setItem(CLAVE, t); } catch { throw new Error("No queda espacio en este navegador. Quita alguna foto o reinicia los datos de ejemplo."); }
+  leido = t;
 }
 // Todo cambio parte de lo último guardado y se aplica completo o no se aplica.
 function hacer(fn) {
+  if (servicios) return servicios.hacer(fn);
   cargar();
-  try { const x = fn(s); guardar(); return x; } catch (e) { cargar(); throw e; }
+  try { const x = fn(s); guardar(fn); return x; } catch (e) { leido = undefined; cargar(); throw e; }
 }
-const yo = () => s.cuentas.find((c) => c.id === sessionStorage.getItem("huellitas-yo"));
+// En pantallas.html hay dos perfiles en la misma pestaña: cada marco guarda el suyo.
+const PANTALLA = new URLSearchParams(location.search).get("pantalla") || "";
+const SOY = `huellitas-yo${PANTALLA}`;
+const yo = () => s.cuentas.find((c) => c.id === (servicios ? servicios.cuenta : sessionStorage.getItem(SOY) ?? PANTALLA));
 const uno = (lista, id) => s[lista].find((x) => x.id === id);
 const mascota = (r) => uno("mascotas", r.mascotaId);
 const sede = (r) => uno("sedes", r.sedeId);
@@ -58,12 +73,14 @@ function escena(pares, viva = false, extra = "") {
 }
 function foto(f) {
   if (f.src.startsWith("escena:")) { const [, e, c] = f.src.split(":"); return escena([[e, c]]); }
-  return f.src.startsWith("data:image/jpeg;base64,") ? `<div class="escena"><img src="${esc(f.src)}" alt="Foto de la jornada"></div>` : "";
+  return /^(data:image\/jpeg;base64,|api\/cuidado\/fotos\/)/.test(f.src) ? `<div class="escena"><img src="${esc(f.src)}" alt="Foto de la jornada"></div>` : "";
 }
 
 // ---------------- Piezas ----------------
 const chip = (t, c = "") => `<span class="chip ${c}">${esc(t)}</span>`;
-const btn = (accion, t, { id = "", cls = "", x = "" } = {}) => `<button type="button" class="btn ${cls}" data-a="${accion}" data-id="${esc(id)}" data-x="${esc(x)}">${esc(t)}</button>`;
+// Lo que todavía no tiene un servicio detrás no se ofrece, para no mostrar botones que no guardan.
+const SIN_SERVICIO = ["caso", "valorar", "vencidas", "adelantar", "reiniciar", "conectar"];
+const btn = (accion, t, { id = "", cls = "", x = "" } = {}) => (servicios && SIN_SERVICIO.includes(accion) ? "" : `<button type="button" class="btn ${cls}" data-a="${accion}" data-id="${esc(id)}" data-x="${esc(x)}">${esc(t)}</button>`);
 const cab = (t, sub = "", acc = "") => `<header class="cab"><div><h1>${esc(t)}</h1>${sub ? `<p>${esc(sub)}</p>` : ""}</div>${acc ? `<div class="acciones">${acc}</div>` : ""}</header>`;
 const panel = (t, cuerpo, acc = "") => `<section class="panel"><div class="cab"><h2>${esc(t)}</h2>${acc}</div>${cuerpo}</section>`;
 const vacio = (t) => `<p class="vacio">${esc(t)}</p>`;
@@ -100,12 +117,15 @@ V.dueno = {
     const activa = rs.find((r) => r.estado === "en_curso") || rs.filter((r) => ["retenida", "confirmada"].includes(estado(r))).sort((a, b) => porFecha(b, a))[0];
     const ultimos = rs.filter((r) => D.estadoReporte(s, r) === "publicado").sort(porFecha);
     const m = activa && mascota(activa);
-    const T = { en_curso: ["está en la guardería", "La jornada va en curso. El reporte con fotos te llega cuando la guardería lo publique."], confirmada: ["tiene su cupo listo", "La reserva está confirmada."], retenida: ["tiene un cupo apartado", "Completa el pago para confirmarlo."] };
+    const va = activa ? D.enVivo(s, yo(), activa.id) : [];
+    const T = { confirmada: ["tiene su cupo listo", "La reserva está confirmada."], retenida: ["tiene un cupo apartado", "Completa el pago para confirmarlo."] };
     const mis = s.mascotas.filter((x) => x.duenoId === yo().id);
-    return `<section class="hoy"><div>${activa
+    const listo = activa && D.estadoReporte(s, activa) === "publicado";
+    const ver = `${listo ? "" : `<p class="suave chico">Las notas y las fotos llegan con el reporte.</p>`}<div class="acciones">${listo ? btn("historia", `Ver la historia de ${m.nombre}`, { id: activa.id, cls: "acento" }) : ""}<a class="btn ${listo ? "" : "acento"}" href="#/reservas/${activa?.id}">Ver la jornada</a></div>`;
+    return `${va.length ? enDirecto(m, va, D.ahora(s), sede(activa).nombre, ver) : `<section class="hoy"><div>${activa
       ? `<h1>${esc(m.nombre)} ${T[activa.estado][0]}</h1><p>${T[activa.estado][1]} ${esc(sede(activa).nombre)}, ${fecha(franja(activa).fecha)}.</p>${pasos(activa)}<div class="acciones"><a class="btn acento" href="#/reservas/${activa.id}">${activa.estado === "retenida" ? "Pagar y confirmar" : "Ver la jornada"}</a></div>`
       : `<h1>Hola, ${esc(yo().nombre.split(" ")[0])}</h1><p>Encuentra guardería en Quevedo, aparta el cupo y recibe el reporte del día con fotos.</p><div class="acciones"><a class="btn acento" href="#/reservar">Buscar guardería</a></div>`}</div>
-      ${escena(activa ? [[m.especie, m.color]] : (mis.length ? mis : [{ especie: "perro", color: "#c98a4b" }, { especie: "gato", color: "#7d8794" }]).slice(0, 2).map((x) => [x.especie, x.color]), true)}</section>
+      ${escena(activa ? [[m.especie, m.color]] : (mis.length ? mis : [{ especie: "perro", color: "#c98a4b" }, { especie: "gato", color: "#7d8794" }]).slice(0, 2).map((x) => [x.especie, x.color]), true)}</section>`}
       <div class="dos">${panel("Últimos reportes", ultimos.length ? `<div class="lista">${ultimos.slice(0, 4).map((r) => { const rep = s.reportes.find((x) => x.reservaId === r.id); return `<a class="fila" href="#/reservas/${r.id}">${cara(mascota(r))}<span><b>${esc(mascota(r).nombre)}, ${fecha(rep.fecha)}</b><br><span class="suave">${esc(rep.resumen)}</span></span>${rep.consultadoEn ? "<span></span>" : chip("Nuevo", "esp")}</a>`; }).join("")}</div>` : vacio("Aquí verás el reporte de cada jornada."))}
       ${panel("Mis mascotas", mis.map((x) => `<div class="fila">${cara(x)}<b>${esc(x.nombre)}</b></div>`).join("") || vacio("Registra a tu mascota para poder reservar."), '<a class="btn mini" href="#/mascotas">Administrar</a>')}</div>`;
   }],
@@ -132,12 +152,12 @@ V.dueno = {
     const acc = [e === "retenida" && btn("pagar", `Pagar ${dinero(r.precio)}`, { id, cls: "pri" }), ["retenida", "confirmada"].includes(e) && r.cancelacion?.estado !== "pendiente" && btn("cancelar", "Cancelar reserva", { id, cls: "peligro" }),
       e === "completada" && !r.valoracion && btn("valorar", "Calificar jornada", { id, cls: "pri" }), btn("caso", "Pedir ayuda", { id })].filter(Boolean).join("");
     return `${titular(mascota(r), cab(`${mascota(r).nombre} en ${sede(r).nombre}`, `${fecha(f.fecha)}, ${f.inicio} a ${f.fin} · ${r.codigo}`, acc))}
-      ${rep ? dia(rep, mascota(r), momentos(rep)) : ""}
+      ${rep ? `${dia(rep, mascota(r), momentos(rep))}<div class="acciones">${btn("historia", `Ver la historia de ${mascota(r).nombre}`, { id, cls: "acento" })}</div>` : e === "en_curso" ? enDirecto(mascota(r), D.enVivo(s, yo(), id), D.ahora(s), sede(r).nombre) : ""}
       ${e === "retenida" ? `<p class="nota esp">Cupo apartado. Te quedan <b data-vence="${r.venceEn}"></b> para pagar.</p>` : ""}
       ${e === "vencida" ? `<p class="nota mal">El tiempo para pagar terminó y el cupo se liberó.${p?.estado === "capturado" ? " Tu pago llegó tarde: Finanzas lo está revisando." : ""}</p>` : ""}
       ${r.cancelacion ? `<p class="nota ${r.cancelacion.estado === "rechazada" ? "mal" : "esp"}"><b>Cancelación ${esc(r.cancelacion.estado)}.</b> ${esc(r.cancelacion.respuesta || "Atención la está revisando. Tu cupo se mantiene mientras tanto.")}</p>` : ""}
       <div class="dos"><div class="columna">${rep ? panel("Reporte del día", `<p>${esc(rep.resumen)}</p><div class="fotos">${rep.fotos.filter((x) => x.verificadaEn).map((x) => `<figure>${foto(x)}</figure>`).join("")}</div>${versiones(rep)}`) + panel("Cómo fue la jornada", lineaActividades(rep))
-      : panel("Reporte del día", `${pasos(r)}${vacio(e === "en_curso" ? `${mascota(r).nombre} ya está con su cuidador. El reporte aparecerá aquí al publicarse.` : e === "completada" ? "La guardería todavía no publica el reporte." : "El reporte se prepara durante la jornada.")}`)}</div>
+      : panel("Reporte del día", `${pasos(r)}${vacio(e === "en_curso" ? "El reporte con fotos aparecerá aquí al publicarse." : e === "completada" ? "La guardería todavía no publica el reporte." : "El reporte se prepara durante la jornada.")}`)}</div>
       <div class="columna">${panel("Reserva", datos([["Estado", ESTADO[e][0]], ["Servicio", r.servicio], ["Precio", dinero(r.precio)], ...(p ? [["Pago", { pendiente: "En proceso", capturado: "Cobrado" }[p.estado]], ["Referencia", p.referencia]] : []), ...devs.map((x) => [`Devolución ${x.estado}`, dinero(x.importe)])]) + `<p class="chico suave">${esc(r.condiciones)}</p>`)}
       ${panel("Indicaciones enviadas", `<p>${esc(r.indicaciones || "Sin indicaciones especiales.")}</p>`)}${r.valoracion ? panel("Tu calificación", `<p><b>${r.valoracion.nota} de 5</b> ${esc(r.valoracion.comentario)}</p>`) : ""}
       ${panel("Historial", tabla(["Cambio", "Cuándo"], s.eventos.filter((x) => x.entidad === id && EVENTO[x.tipo]).map((x) => [esc(EVENTO[x.tipo]), cuando(x.en)])))}</div></div>`;
@@ -211,7 +231,7 @@ V.operaciones = {
     return cab("Seguimiento del día") + `<div class="dos">${panel("Reportes sin publicar", tabla(["Mascota", "Sede", "Salida", "Estado"], pend.map((r) => [esc(mascota(r).nombre), esc(sede(r).nombre), cuando(r.completadaEn), chipRep(r)]), "Todos los reportes están publicados."))}
       ${panel("Ocupación de hoy", `<div class="hilera" tabindex="0" role="group" aria-label="Sedes">${hoy.map((f, i) => `<div><b>${esc(sede(f).nombre)}</b>${casa(f.capacidad, D.libres(s, f), i)}<span class="chico suave">${esc(f.recurso)}: ${D.ocupadas(s, f.id)} de ${f.capacidad} en uso</span></div>`).join("")}</div>`)}</div>
       <div class="dos">${panel("Solicitudes sin cupo", tabla(["Sede", "Fecha pedida", "Cuándo"], s.sinCupo.map((x) => [esc(sede(x).nombre), fecha(franja(x).fecha), cuando(x.en)]), "Nadie se ha quedado sin cupo."))}
-      ${panel("Origen de clientes", tabla(["Canal", "Clientes con primera jornada"], Object.entries(Object.groupBy(s.origenes, (o) => o.canal)).map(([k, v]) => [esc(k), String(v.length)])))}</div>`;
+      ${servicios ? "" : panel("Origen de clientes", tabla(["Canal", "Clientes con primera jornada"], Object.entries(Object.groupBy(s.origenes, (o) => o.canal)).map(([k, v]) => [esc(k), String(v.length)])))}</div>`;
   }],
 };
 V.atencion = {
@@ -279,6 +299,8 @@ V.direccion = {
 };
 const ROL = { dueno: "Dueño de mascota", cuidador: "Cuidador", sede: "Administración de guardería", operaciones: "Operaciones y aliados", atencion: "Atención al cliente", finanzas: "Finanzas", datos: "Datos y calidad", tecnologia: "Tecnología", direccion: "Dirección" };
 
+if (servicios) { delete V.dueno.ayuda; delete V.atencion.casos; }
+
 // ---------------- Formularios ----------------
 function campo(c) {
   const at = `id="d-${c.n}" name="${c.n}" ${c.req === false ? "" : "required"} ${c.x || ""}`;
@@ -290,15 +312,18 @@ function campo(c) {
 function pedir(titulo, campos, boton, fn, { intro = "", listo = "Guardado." } = {}) {
   const d = $("dialogo");
   d.innerHTML = `<form><h2 id="dialogo-titulo">${esc(titulo)}</h2>${intro}${campos.map(campo).join("")}<p class="falla" role="alert"></p><div class="acciones"><button class="btn pri">${esc(boton)}</button><button type="button" class="btn" data-cerrar>Volver</button></div></form>`;
-  d.querySelector("form").onsubmit = (e) => {
+  d.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
+    const enviar = d.querySelector(".btn.pri"); const f = e.target;
+    enviar.disabled = true;
     try {
-      const v = Object.fromEntries(new FormData(e.target));
-      const res = hacer((st) => fn(st, v));
-      d.close();
+      const v = Object.fromEntries(new FormData(f));
+      const res = await hacer((st) => fn(st, v));
+      if (f.isConnected) d.close();
       pintar();
       avisar(typeof listo === "function" ? listo(res) : listo);
-    } catch (x) { d.querySelector(".falla").textContent = x.message; }
+    } catch (x) { if (f.isConnected && d.open) f.querySelector(".falla").textContent = x.message; else avisar(x.message, true); }
+    enviar.disabled = false;
   };
   d.showModal();
 }
@@ -308,16 +333,25 @@ function avisar(t, mal) {
   $("aviso").className = mal ? "mal" : ""; $("aviso").textContent = t;
   clearTimeout(relojAviso); relojAviso = setTimeout(() => { $("aviso").textContent = ""; }, 4500);
 }
-const directo = (fn, listo) => { const x = hacer(fn); pintar(); avisar(typeof listo === "function" ? listo(x) : listo); };
+const directo = async (fn, listo) => { const x = await hacer(fn); pintar(); avisar(typeof listo === "function" ? listo(x) : listo); };
 const enviarAviso = (st, p, extra = {}) => D.procesarAviso(st, { eventoId: D.id(), pagoId: p.id, importe: p.importe, firmaValida: true, ...extra });
 
 const A = {
-  entrar: (id) => { $("aviso").textContent = ""; sessionStorage.setItem("huellitas-yo", id); location.hash = "#/"; pintar(); },
-  salir: () => { sessionStorage.removeItem("huellitas-yo"); location.hash = "#/"; pintar(); },
+  entrar: async (id) => { $("aviso").textContent = ""; if (servicios) await servicios.ejemplo(id); else sessionStorage.setItem(SOY, id); location.hash = "#/"; pintar(); },
+  ingresar: () => pedir("Entrar con mi correo", [{ n: "correo", l: "Correo", t: "email", x: 'autocomplete="username"' }, { n: "clave", l: "Contraseña", t: "password", x: 'autocomplete="current-password"' }], "Entrar", (st, v) => servicios.entrar(v), { listo: "" }),
+  salir: async () => { if (servicios) await servicios.salir(); else sessionStorage.setItem(SOY, ""); location.hash = "#/"; pintar(); },
   animar: () => { localStorage.setItem("huellitas-animar", quieto() ? "si" : "no"); marcarQuieto(); pintar(); },
-  reiniciar: () => pedir("Reiniciar los datos de ejemplo", [], "Borrar y reiniciar", () => { s = datosEjemplo(); }, { intro: "<p>Se borra todo lo que registraste en este navegador, incluidas las fotos.</p>", listo: "Datos de ejemplo restaurados." }),
-  registro: () => pedir("Crear cuenta de dueño", [{ n: "nombre", l: "Nombre y apellido" }, { n: "correo", l: "Correo", t: "email", ayuda: "Usa un correo de prueba: esta versión guarda los datos solo en tu navegador." }, { n: "canal", l: "¿Cómo nos conociste?", t: "sel", req: false, o: [["", "Prefiero no decir"], "Recomendación", "Instagram", "Facebook", "Guardería", "Otro"] }, { n: "consentimiento", l: "Acepto que mis datos y los de mi mascota se usen para reservar, cuidar y cobrar el servicio.", t: "check" }], "Crear cuenta",
-    (st, v) => { sessionStorage.setItem("huellitas-yo", D.registrarCuenta(st, v).id); }, { listo: "Cuenta creada. Registra a tu mascota para reservar." }),
+  historia: (id) => { const r = uno("reservas", id); verHistoria(D.verReporte(s, yo(), id), mascota(r), sede(r).nombre); },
+  conectar: () => {
+    const d = $("dialogo");
+    d.innerHTML = `<form method="dialog"><h2 id="dialogo-titulo">Conectar un teléfono</h2>${sala
+      ? `${QR.svg(sala.enlace)}<p>Conéctalo al mismo wifi y escanea el código. Todos verán los mismos datos al momento.</p>`
+      : "<p>Abre el archivo <b>Iniciar Huellitas.cmd</b>, dentro de la carpeta <b>web</b>. Desde ahí, este botón muestra un código QR para entrar.</p>"}<div class="acciones"><button class="btn pri">Listo</button></div></form>`;
+    d.showModal();
+  },
+  reiniciar: () => pedir("Reiniciar los datos de ejemplo", [], "Borrar y reiniciar", () => { s = datosEjemplo(); }, { intro: `<p>Se borra todo lo registrado en ${sala ? "todas las pantallas" : "este navegador"}, incluidas las fotos.</p>`, listo: "Datos de ejemplo restaurados." }),
+  registro: () => pedir("Crear cuenta de dueño", [{ n: "nombre", l: "Nombre y apellido" }, { n: "correo", l: "Correo", t: "email", ayuda: `Usa un nombre y un correo inventados: ${servicios ? "es una demostración" : sala ? "los verán los demás teléfonos conectados" : "esta versión guarda los datos solo en tu navegador"}.` }, ...(servicios ? [{ n: "clave", l: "Contraseña", t: "password", x: 'minlength="8" autocomplete="new-password"', ayuda: "Al menos 8 caracteres. No repitas una que ya uses." }] : []), { n: "canal", l: "¿Cómo nos conociste?", t: "sel", req: false, o: [["", "Prefiero no decir"], "Recomendación", "Instagram", "Facebook", "Guardería", "Otro"] }, { n: "consentimiento", l: "Acepto que mis datos y los de mi mascota se usen para reservar, cuidar y cobrar el servicio.", t: "check" }], "Crear cuenta",
+    (st, v) => { const c = D.registrarCuenta(st, { ...v, consentimiento: !!v.consentimiento }); if (!servicios) sessionStorage.setItem(SOY, c.id); }, { listo: "Cuenta creada. Registra a tu mascota para reservar." }),
   mascota: (id) => { const m = id ? uno("mascotas", id) : {}; pedir(id ? `Editar a ${m.nombre}` : "Registrar mascota", [{ n: "nombre", l: "Nombre", v: m.nombre }, { n: "especie", l: "Es", t: "sel", v: m.especie, o: [["perro", "Perro"], ["gato", "Gato"]] }, { n: "color", l: "Color para su dibujo", t: "color", v: m.color || "#c98a4b" }, { n: "indicaciones", l: "Indicaciones de cuidado", t: "area", v: m.indicaciones, req: false, ayuda: "Comida, medicación, miedos o alergias. No cambia las reservas ya hechas." }], "Guardar", (st, v) => { D.guardarMascota(st, yo(), { ...v, id }); }); },
   reservar: (fid, x) => {
     const [vid, mid] = x.split("|"); const v = uno("servicios", vid); const f = uno("franjas", fid); const clave = D.id(); const precioVisto = v.precio;
@@ -339,7 +373,7 @@ const A = {
   actividad: (id, x) => pedir("Registrar actividad", [{ n: "tipo", l: "Actividad", t: "sel", v: x, o: D.ACTIVIDADES }, { n: "hora", l: "Hora", t: "time", v: hora(D.ahora(s)) }, { n: "detalle", l: "Observación", t: "area", req: false }], "Registrar", (st, v) => { conResumen(st, id); D.registrarActividad(st, yo(), id, v); }, { listo: "Actividad registrada." }),
   resumen: (id) => directo((st) => conResumen(st, id), "Borrador guardado."),
   quitarFoto: (id, x) => directo((st) => { conResumen(st, id); D.quitarFoto(st, yo(), id, x); }, "Foto quitada."),
-  publicar: (id) => { hacer((st) => conResumen(st, id)); directo((st) => { D.publicarReporte(st, yo(), id); }, "Reporte publicado. El dueño ya puede verlo."); },
+  publicar: async (id) => { await hacer((st) => conResumen(st, id)); await directo((st) => { D.publicarReporte(st, yo(), id); }, "Reporte publicado. El dueño ya puede verlo."); },
   entregar: (id) => pedir("Registrar salida", [{ n: "a", l: "Quién retira a la mascota" }], "Confirmar entrega", (st, v) => { conResumen(st, id); D.entregar(st, yo(), id, v.a); }, { listo: "Salida registrada." }),
   corregir: (id) => pedir("Corregir reporte", [{ n: "r", l: "Resumen", t: "area", v: s.reportes.find((x) => x.reservaId === id).resumen }, { n: "m", l: "Motivo de la corrección" }], "Publicar corrección", (st, v) => D.corregirReporte(st, yo(), id, v.r, v.m), { intro: "<p>La versión anterior se conserva y el dueño puede verla.</p>", listo: "Corrección publicada." }),
   // Sede y red
@@ -391,38 +425,46 @@ async function subirFoto(el) {
     const k = Math.min(1, 900 / Math.max(img.width, img.height));
     const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); // redibujar también quita la ubicación del archivo
-    directo((st) => { conResumen(st, id); D.agregarFoto(st, yo(), id, c.toDataURL("image/jpeg", 0.8), true); }, "Foto verificada y agregada.");
+    await directo((st) => { conResumen(st, id); D.agregarFoto(st, yo(), id, c.toDataURL("image/jpeg", 0.8), true); }, "Foto verificada y agregada.");
   } catch (e) { avisar(e.message, true); el.value = ""; }
 }
 
 // ---------------- Navegación ----------------
 const filtro = {};
+// En la sala solo reinicia quien está en la computadora, para que nadie borre por accidente.
+const REINICIA = !servicios && (!sala || location.hostname === "localhost");
 function entrada() {
-  const vigentes = s.cuentas.filter((c) => !c.venceEl || c.venceEl >= D.hoy(s));
+  const vigentes = servicios ? servicios.ejemplos.map((c) => ({ id: c.cuenta, nombre: c.nombre, rol: c.rol })) : s.cuentas.filter((c) => !c.venceEl || c.venceEl >= D.hoy(s));
   return `<div class="entrada"><section class="portada"><div><p class="logo">${LOGO} Huellitas al Día</p></div><div><h1>Tu mascota, bien cuidada. Tú, al tanto.</h1><p>Reserva guardería en Quevedo y recibe el reporte del día con fotos.</p></div>${escena([["gato", "#7d8794"], ["perro", "#c98a4b"]], true)}</section>
-    <main id="principal" class="perfiles" tabindex="-1"><div><h2>Entra con un perfil de ejemplo</h2><p class="suave">Demostración con personas y guarderías ficticias. Por eso no pide contraseña.</p></div>
+    <main id="principal" class="perfiles" tabindex="-1">${vigentes.length ? `<div><h2>Entra con un perfil de ejemplo</h2><p class="suave">Demostración con personas y guarderías ficticias. Por eso no pide contraseña.</p></div>` : "<div><h2>Entra a tu cuenta</h2></div>"}
     <div>${vigentes.map((c) => `<button type="button" class="perfil" data-a="entrar" data-id="${esc(c.id)}"><span class="inicial" aria-hidden="true">${esc(c.nombre[0])}</span><span><b>${esc(c.nombre)}</b><span class="suave">${esc(ROL[c.rol])}</span></span><span aria-hidden="true">›</span></button>`).join("")}</div>
-    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}<a class="btn" href="laboratorio.html">Laboratorio de fallos</a>${btn("reiniciar", "Reiniciar datos")}${btn("animar", quieto() ? "Activar animaciones" : "Quitar animaciones")}</div></main></div>`;
+    <div class="acciones">${btn("registro", "Crear cuenta de dueño", { cls: "pri" })}${servicios ? btn("ingresar", "Entrar con mi correo") : ""}<a class="btn" href="pantallas.html">Dos pantallas en vivo</a><a class="btn" href="laboratorio.html">Laboratorio de fallos</a>${btn("conectar", "Conectar un teléfono")}${REINICIA ? btn("reiniciar", "Reiniciar datos") : ""}${btn("animar", quieto() ? "Activar animaciones" : "Quitar animaciones")}</div></main></div>`;
 }
+// Solo toca la página si algo cambió: así no se cortan las animaciones ni se pierde lo escrito.
+const PARTE = { red: "cuentas y sedes", agenda: "reservas y cupos", cuidado: "jornadas y reportes" };
+let puesto; let porPintar = false;
+const poner = (html) => { if (html !== puesto) { $("app").innerHTML = html; puesto = html; } };
 let rutaPrevia;
 function pintar() {
   cargar();
+  porPintar = false;
   const u = yo();
-  if (!u) { $("app").innerHTML = entrada(); document.title = "Huellitas al Día"; rutaPrevia = null; return; }
+  if (u && vistoDe !== u.id) { vistoDe = u.id; visto = novedad(u)?.id; }
+  if (!u) { poner(entrada()); document.title = "Huellitas al Día"; rutaPrevia = null; return; }
   const vistas = V[u.rol];
   const [, v, id] = location.hash.split("/");
   const ruta = vistas[v] ? v : Object.keys(vistas)[0];
   let cuerpo;
   try {
-    if (u.rol === "dueno" && ruta === "reservas" && id && s.reportes.some((r) => r.reservaId === id && r.publicadoEn && !r.consultadoEn)) hacer((st) => D.marcarConsulta(st, u, id));
+    if (u.rol === "dueno" && ruta === "reservas" && id && s.reportes.some((r) => r.reservaId === id && r.publicadoEn && !r.consultadoEn)) Promise.resolve(hacer((st) => D.marcarConsulta(st, u, id))).catch(() => { /* se reintenta al volver a abrir */ });
     cuerpo = vistas[ruta][2](vistas[v] ? id : undefined);
   } catch (e) { cuerpo = cab("No se puede mostrar") + `<p class="nota mal">${esc(e.message)}</p><div><a class="btn" href="#/">Volver al inicio</a></div>`; }
   const foco = document.activeElement?.closest?.("[data-a]")?.dataset;
   const corridas = [...document.querySelectorAll(".hilera")].map((x) => x.scrollLeft);
   const actual = ruta === "jornada" && u.rol === "sede" ? "reservas" : ruta;
-  $("app").innerHTML = `<div class="app"><aside class="lado"><a class="logo" href="#/">${LOGO}<span>Huellitas al Día</span></a><nav class="menu" aria-label="Principal">${Object.entries(vistas).filter(([, x]) => x[0]).map(([k, x]) => `<a href="#/${k}" ${k === actual ? 'aria-current="page"' : ""}>${ico(x[1])}${x[0]}</a>`).join("")}</nav>
+  poner(`<div class="app"><aside class="lado"><a class="logo" href="#/">${LOGO}<span>Huellitas al Día</span></a><nav class="menu" aria-label="Principal">${Object.entries(vistas).filter(([, x]) => x[0]).map(([k, x]) => `<a href="#/${k}" ${k === actual ? 'aria-current="page"' : ""}>${ico(x[1])}${x[0]}</a>`).join("")}</nav>
     <div class="cuenta"><span><b>${esc(u.nombre)}</b><br>${esc(ROL[u.rol])}</span><button type="button" data-a="salir">Cambiar perfil</button></div></aside>
-    <div><div class="demo"><span>Demostración: datos ficticios guardados solo en este navegador.</span><span class="acciones"><button type="button" data-a="animar">${quieto() ? "Activar" : "Quitar"} animaciones</button><button type="button" data-a="reiniciar">Reiniciar datos</button></span></div><main id="principal" tabindex="-1">${cuerpo}</main></div></div>`;
+    <div><div class="demo ${servicios?.caidos.length ? "caida" : ""}"><span>${servicios ? (servicios.caidos.length ? `Sin respuesta de: ${servicios.caidos.map((x) => PARTE[x]).join(", ")}. Lo demás sigue funcionando.` : "Servicios en marcha, con datos ficticios y pago simulado.") : sala ? (sala.pantallas ? `En vivo: ${sala.pantallas} ${sala.pantallas === 1 ? "pantalla conectada" : "pantallas conectadas"}, con datos ficticios.` : "Sin conexión con la sala. Volviendo a intentar.") : "Demostración: datos ficticios guardados solo en este navegador."}</span><span class="acciones"><button type="button" data-a="animar">${quieto() ? "Activar" : "Quitar"} animaciones</button>${PANTALLA || servicios ? "" : '<button type="button" data-a="conectar">Conectar un teléfono</button>'}${REINICIA ? '<button type="button" data-a="reiniciar">Reiniciar datos</button>' : ""}</span></div><main id="principal" tabindex="-1">${cuerpo}</main></div></div>`);
   document.title = `${vistas[ruta][0] || "Jornada"} · Huellitas al Día`;
   const clave = `${u.id}${location.hash}`;
   if (rutaPrevia && rutaPrevia !== clave) { scrollTo(0, 0); $("principal").focus({ preventScroll: true }); }
@@ -434,6 +476,30 @@ function pintar() {
   reloj(); calcular();
   if ($("dia-rango")) { pararDia(); ponerDia(Number($("dia-rango").value)); }
 }
+// ---------------- Cambios hechos en otra pantalla ----------------
+let visto; let vistoDe;
+const NOVEDAD = {
+  dueno: { JornadaIniciada: () => "llegó a la guardería", ActividadRegistrada: (e) => Vivo.HACE[e.detalle], ReportePublicado: () => "ya tiene su historia del día", ReservaCompletada: () => "va de vuelta a casa" },
+  cuidador: { ReservaConfirmada: () => "tiene una reserva nueva" },
+};
+NOVEDAD.sede = NOVEDAD.cuidador;
+const novedad = (u) => s.eventos.findLast((e) => {
+  const r = NOVEDAD[u.rol]?.[e.tipo] && uno("reservas", e.entidad);
+  return r && (u.rol === "dueno" ? r.duenoId === u.id : misSedes().includes(r.sedeId));
+});
+function refrescar() {
+  cargar();
+  const u = yo(); const e = u && vistoDe === u.id && novedad(u);
+  const t = $("resumen");
+  // Si hay algo a medio escribir se espera a que termine.
+  if ($("dialogo").open || (t && t.value !== t.defaultValue)) porPintar = true; else pintar();
+  if (e && e.id !== visto) {
+    visto = e.id;
+    avisar(`${mascota(uno("reservas", e.entidad)).nombre} ${NOVEDAD[u.rol][e.tipo](e)}.`);
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80); // antes del primer toque el navegador lo bloquea
+  }
+}
+$("dialogo").addEventListener("close", () => { if (porPintar) pintar(); });
 function reloj() {
   const el = document.querySelector("[data-vence]");
   if (!el) return;
@@ -442,7 +508,8 @@ function reloj() {
   el.textContent = `${Math.floor(q / 60)}:${String(q % 60).padStart(2, "0")}`;
 }
 
-document.addEventListener("click", (e) => {
+let ocupado = false;
+document.addEventListener("click", async (e) => {
   // La cara de la fila pulsada viaja hasta la pantalla siguiente.
   const cr = e.target.closest("a.fila")?.querySelector(".cara");
   if (cr) { document.querySelectorAll(".foco").forEach((x) => x.classList.remove("foco")); cr.classList.add("foco"); }
@@ -450,7 +517,9 @@ document.addEventListener("click", (e) => {
   if (e.target.closest(".salto")) { e.preventDefault(); return $("principal").focus(); }
   const b = e.target.closest("[data-a]");
   if (!b) return;
-  try { A[b.dataset.a](b.dataset.id, b.dataset.x); } catch (x) { pintar(); avisar(x.message, true); }
+  if (ocupado) return; // un segundo toque no repite la acción
+  ocupado = true;
+  try { await A[b.dataset.a](b.dataset.id, b.dataset.x); } catch (x) { pintar(); avisar(x.message, true); } finally { ocupado = false; }
 });
 document.addEventListener("change", (e) => {
   const { filtro: f, foto: x } = e.target.dataset;
@@ -459,10 +528,22 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("input", (e) => { if (e.target.closest("#calc, #c-esperadas")) calcular(); });
 addEventListener("hashchange", () => (document.startViewTransition && !quieto() ? document.startViewTransition(pintar) : pintar()));
-// Otra pestaña cambió los datos: se actualiza, salvo que haya algo a medio escribir.
-addEventListener("storage", (e) => { if (e.key === CLAVE && !$("dialogo").open && !$("resumen")) pintar(); });
+addEventListener("storage", (e) => { if (e.key === CLAVE) refrescar(); });
 setInterval(reloj, 1000);
+setInterval(refrescar, 60_000); // lo que «está» haciendo la mascota caduca
 
-cargar();
-try { guardar(); } catch { /* sin almacenamiento: se avisa al primer cambio */ }
-pintar();
+(async () => {
+  if (servicios) {
+    try { await servicios.iniciar(PANTALLA); } catch (e) { $("app").innerHTML = `<main class="entrada"><p class="nota mal">${esc(e.message)}</p></main>`; setTimeout(() => location.reload(), 5000); return; }
+    cargar(); pintar(); servicios.escuchar();
+    return;
+  }
+  if (sala) {
+    try { await sala.traer(); } catch (e) { $("app").innerHTML = `<main class="entrada"><p class="nota mal">${esc(e.message)}</p></main>`; return; }
+    cargar(); pintar(); sala.escuchar();
+    return;
+  }
+  cargar();
+  try { guardar(); } catch { /* sin almacenamiento: se avisa al primer cambio */ }
+  pintar();
+})();

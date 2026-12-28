@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dos pantallas en vivo · Huellitas al Día</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="pantallas">
+  <header><div><h1>Lo que pasa allá, se ve aquí</h1><p>El cuidador toca una actividad en su teléfono y el dueño la ve al momento.</p></div><a class="btn" href="index.html">Entrar a la aplicación</a></header>
+  <main>
+    <figure><figcaption><b>Diego, cuidador</b>Toca qué hace Canela ahora</figcaption><iframe title="Teléfono del cuidador" src="index.html?pantalla=u-diego#/jornada/r5"></iframe></figure>
+    <figure><figcaption><b>Valeria, dueña</b>Mira a Canela en vivo</figcaption><iframe title="Teléfono de la dueña" src="index.html?pantalla=u-valeria"></iframe></figure>
+    <section id="unirse" class="panel"></section>
+  </main>
+  <script src="qr.js"></script>
+  <script src="pantallas.js"></script>
+</body>
+</html>

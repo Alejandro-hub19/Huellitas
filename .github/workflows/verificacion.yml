@@ -19,6 +19,13 @@ jobs:
       - name: Probar las reglas de la interfaz de Huellitas
         run: node --test web/pruebas/*.test.js
 
+  servicios-huellitas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar red, agenda y cuidado encendidos
+        run: sh scripts/probar-huellitas.sh
+
   pruebas-api:
     runs-on: ubuntu-latest
     services:

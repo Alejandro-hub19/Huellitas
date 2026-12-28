@@ -9,6 +9,10 @@ server {
     # Que el navegador siempre pida la versión más nueva de la página
     add_header Cache-Control "no-cache";
 
+    # Comprime la página y las respuestas: pesan cerca de la tercera parte
+    gzip on;
+    gzip_types text/css application/javascript application/json;
+
     # DNS interno de Docker. Se resuelve el nombre del servicio en cada
     # petición, así nginx no se cae si clientes-api está detenido.
     # (Con una IP, como en las máquinas virtuales, no se usa DNS.)

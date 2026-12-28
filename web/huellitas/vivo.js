@@ -28,7 +28,8 @@ const Vivo = (() => {
     const l = capacidad > 12 ? Math.ceil((libres / capacidad) * 12) : libres;
     return Array.from({ length: n }, (_, i) => (i < n - l ? "ocupada" : "libre"));
   }
-  return { cielo, momentoEn, ventanas };
+  const HACE = { Llegada: "acaba de llegar", Alimentación: "está comiendo", Paseo: "salió a pasear", Descanso: "está descansando", Juego: "está jugando", Aseo: "está en su aseo", Observación: "tiene una nota nueva" };
+  return { cielo, momentoEn, ventanas, HACE };
 })();
 if (typeof module !== "undefined") module.exports = Vivo;
 
@@ -53,17 +54,20 @@ function casa(capacidad, libres, i = 0) {
 
 // ---------------- El día, moviendo el sol ----------------
 let diaActual;
+// Objetos que aparecen según lo que hace la mascota.
+const COSAS = `
+      <g class="cosa plato"><path d="M196 268h52l-7 19h-38z" fill="#d7542b"/><ellipse cx="222" cy="268" rx="26" ry="6" fill="#7a4a22"/></g>
+      <g class="cosa zzz" fill="#17302c" font-weight="700"><text x="296" y="128" font-size="19">z</text><text x="311" y="108" font-size="26">z</text><text x="331" y="82" font-size="34">z</text></g>
+      <g class="cosa burbujas" fill="#fff" stroke="#8fc7d6" stroke-width="2"><circle cx="186" cy="204" r="12"/><circle cx="296" cy="188" r="16"/><circle cx="284" cy="238" r="10"/><circle cx="196" cy="156" r="8"/></g>
+      <g class="cosa nota-obs"><path d="M290 112h62v40h-34l-14 13v-13h-14z" fill="#fff"/><path d="M301 126h40M301 138h26" stroke="#0b5d52" stroke-width="4"/></g>`;
+const pose = (tipo) => tipo.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
 function dia(rep, m, momentos) {
   const ini = rep.recibidaEn;
   const fin = Math.max(ini + 60_000, rep.entregadaEn || rep.publicadoEn, momentos.at(-1).en);
   diaActual = { ini, fin, momentos, nombre: m.nombre };
   const x = (t) => ((t - ini) / (fin - ini)) * 100;
   return `<section class="dia" id="dia" aria-label="El día de ${esc(m.nombre)}">
-    <div class="dia-escena"><i class="sol" aria-hidden="true"></i>${escena([[m.especie, m.color]], true, `
-      <g class="cosa plato"><path d="M196 268h52l-7 19h-38z" fill="#d7542b"/><ellipse cx="222" cy="268" rx="26" ry="6" fill="#7a4a22"/></g>
-      <g class="cosa zzz" fill="#17302c" font-weight="700"><text x="296" y="128" font-size="19">z</text><text x="311" y="108" font-size="26">z</text><text x="331" y="82" font-size="34">z</text></g>
-      <g class="cosa burbujas" fill="#fff" stroke="#8fc7d6" stroke-width="2"><circle cx="186" cy="204" r="12"/><circle cx="296" cy="188" r="16"/><circle cx="284" cy="238" r="10"/><circle cx="196" cy="156" r="8"/></g>
-      <g class="cosa nota-obs"><path d="M290 112h62v40h-34l-14 13v-13h-14z" fill="#fff"/><path d="M301 126h40M301 138h26" stroke="#0b5d52" stroke-width="4"/></g>`)}<i class="noche" aria-hidden="true"></i>
+    <div class="dia-escena"><i class="sol" aria-hidden="true"></i>${escena([[m.especie, m.color]], true, COSAS)}<i class="noche" aria-hidden="true"></i>
       <div class="dia-globo"><b id="dia-hora"></b><strong id="dia-que"></strong><span id="dia-detalle"></span></div></div>
     <div class="dia-mando"><button type="button" class="btn acento" id="dia-play">Revivir el día</button>
       <div class="dia-riel">${momentos.map((a) => `<button type="button" class="marca-dia" style="left:${x(a.en)}%" data-min="${a.en}" title="${hora(a.en)} ${esc(a.tipo)}" aria-label="Ir a las ${hora(a.en)}, ${esc(a.tipo)}">${ico("huella")}</button>`).join("")}
@@ -82,8 +86,8 @@ function ponerDia(t) {
   st.setProperty("--noche", limita((h - 18) / 3, 0, 0.5));
   st.setProperty("--sx", `${8 + p * 84}%`);
   st.setProperty("--sy", `${66 - Math.sin(Math.PI * p) * 52}%`);
-  const pose = reciente ? m.tipo.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase() : "";
-  if (el.dataset.pose !== pose) el.dataset.pose = pose; // no reinicia la animación en cada paso
+  const como = reciente ? pose(m.tipo) : "";
+  if (el.dataset.pose !== como) el.dataset.pose = como; // no reinicia la animación en cada paso
   $("dia-hora").textContent = hora(t);
   $("dia-que").textContent = m.tipo;
   $("dia-detalle").textContent = `${m.detalle || ""}${reciente ? "" : ` Registrado a las ${hora(m.en)}.`}`.trim();
@@ -122,6 +126,16 @@ function moverSol(e) {
   const r = document.querySelector(".dia-escena").getBoundingClientRect();
   const { ini, fin } = diaActual;
   ponerDia(ini + (((e.clientX - r.left) / r.width - 0.08) / 0.84) * (fin - ini));
+}
+
+// ---------------- Ahora mismo: lo que el cuidador acaba de registrar ----------------
+function enDirecto(m, momentos, t, lugar, extra = "") {
+  const { m: u, reciente } = Vivo.momentoEn(momentos, t);
+  const h = (Math.floor(t / 600_000) / 6 + 19) % 24; // cada diez minutos, para no redibujar de más
+  return `<section class="dia" data-pose="${reciente ? pose(u.tipo) : ""}" style="--cielo:${Vivo.cielo(h)};--noche:${limita((h - 18) / 3, 0, 0.22)};--astro:${h > 6 && h < 18.5 ? "#ffd36b" : "#f4f1e4"};--sx:${limita(((h - 6) / 13) * 100, 8, 92)}%;--sy:26%" aria-label="${esc(m.nombre)}, en vivo">
+    <div class="dia-escena"><i class="astro" aria-hidden="true"></i>${escena([[m.especie, m.color]], true, COSAS)}<i class="noche" aria-hidden="true"></i>
+      <div class="dia-globo"><b>${esc(m.nombre)}</b><strong>${reciente ? Vivo.HACE[u.tipo] : "está en la guardería"}</strong><span>${reciente ? `Desde las ${hora(u.en)}` : `Último aviso: ${esc(u.tipo)}, ${hora(u.en)}`}</span></div></div>
+    <div class="va"><ol>${momentos.map((x) => `<li><b>${hora(x.en)}</b> ${esc(x.tipo)}</li>`).join("")}</ol><p class="suave chico">En ${esc(lugar)}.</p>${extra}</div></section>`;
 }
 
 // ---------------- Recta de equilibrio ----------------

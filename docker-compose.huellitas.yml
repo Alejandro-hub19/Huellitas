@@ -1,0 +1,73 @@
+# Huellitas al Día con servicios reales. No toca el prototipo de créditos.
+#   docker compose -f docker-compose.huellitas.yml up --build
+#   Página: http://localhost:8081
+# Solo la entrada web queda abierta hacia afuera. Las claves se crean solas la primera vez.
+name: huellitas
+
+x-servicio: &servicio
+  restart: unless-stopped
+  environment: { DEMO: "1" }   # datos ficticios, perfiles sin clave y pago simulado
+  depends_on:
+    base: { condition: service_healthy }
+    cola: { condition: service_healthy }
+
+services:
+  claves:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/claves.sh"]
+    volumes: ["./servicios/base/claves.sh:/claves.sh:ro", "claves:/claves"]
+
+  base:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_DB: huellitas, POSTGRES_PASSWORD_FILE: /claves/postgres }
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./servicios/base/usuarios.sh:/docker-entrypoint-initdb.d/usuarios.sh:ro
+      - { type: volume, source: claves, target: /claves, read_only: true, volume: { subpath: base } }
+    depends_on: { claves: { condition: service_completed_successfully } }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d huellitas"], interval: 2s, timeout: 3s, retries: 40 }
+
+  # Guarda los eventos en disco y nunca los borra por falta de espacio.
+  cola:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["cola:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 2s, timeout: 2s, retries: 20 }
+
+  red:
+    <<: *servicio
+    build: { context: ./servicios, args: { SERVICIO: red } }
+    volumes: [{ type: volume, source: claves, target: /claves, read_only: true, volume: { subpath: red } }]
+
+  agenda:
+    <<: *servicio
+    build: { context: ./servicios, args: { SERVICIO: agenda } }
+    deploy: { replicas: 2 }
+    volumes: [{ type: volume, source: claves, target: /claves, read_only: true, volume: { subpath: agenda } }]
+
+  cuidado:
+    <<: *servicio
+    build: { context: ./servicios, args: { SERVICIO: cuidado } }
+    volumes:
+      - { type: volume, source: claves, target: /claves, read_only: true, volume: { subpath: cuidado } }
+      - fotos:/fotos
+
+  web:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["${PUERTO:-8081}:80"]
+    volumes:
+      - ./servicios/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./web/huellitas:/usr/share/nginx/html:ro
+    depends_on: { red: { condition: service_healthy }, agenda: { condition: service_healthy }, cuidado: { condition: service_healthy } }
+
+  # Solo al probar: docker compose -f docker-compose.huellitas.yml run --rm --build pruebas
+  pruebas:
+    profiles: [pruebas]
+    build: { context: ./servicios/pruebas }
+    volumes: [{ type: volume, source: claves, target: /claves, read_only: true, volume: { subpath: base } }]
+    depends_on: { web: { condition: service_started } }
+
+volumes: { claves: , datos: , cola: , fotos: }
